@@ -1,7 +1,7 @@
-self.addEventListener('install', (e) => {
+self.addEventListener('install', () => {
   self.skipWaiting();
 });
 
-self.addEventListener('fetch', (e) => {
-  // Pass-through fetch (Membiarkan internet berjalan normal)
+self.addEventListener('activate', (e) => {
+  e.waitUntil(self.clients.claim());
 });
