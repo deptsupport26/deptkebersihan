@@ -1,359 +1,745 @@
 <!DOCTYPE html>
-<html lang="id" class="light">
+<html lang="id">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Departemen Kebersihan</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <title>Departemen Kebersihan — v4.1</title>
   <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#10b981">
+  <meta name="theme-color" content="#0f766e">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Kebersihan">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🍃</text></svg>">
-
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: { darkbg: '#0f172a', darkcard: '#1e293b' }
+    (function () {
+      try {
+        var t = localStorage.getItem('theme');
+        if (t === 'dark' || (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+          document.documentElement.classList.add('dark');
         }
-      }
-    }
+      } catch (e) {}
+    })();
   </script>
-  <script>
-    // Inisialisasi Dark Mode sejak awal agar tidak berkedip saat reload
-    if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-      document.documentElement.classList.add('dark');
-    }
-  </script>
-
-  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
-
-  <style>
-    body { transition: background-color 0.3s ease, color 0.3s ease; -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; overflow-x: hidden; padding-bottom: 80px; }
-    .dark body { background-color: #0f172a; color: #f8fafc; }
-    .dark .bg-white { background-color: #1e293b !important; border-color: #334155 !important; }
-    .dark .text-slate-800 { color: #f8fafc !important; }
-    .dark .text-slate-600 { color: #cbd5e1 !important; }
-    .dark .text-slate-500 { color: #94a3b8 !important; }
-    .dark .bg-slate-50 { background-color: #0f172a !important; border-color: #334155 !important; }
-    .dark .border-slate-100, .dark .border-slate-200, .dark .border-t { border-color: #334155 !important; }
-    .dark #pinjamModal .bg-slate-50, .dark #addModal .bg-slate-50, .dark #editItemModal .bg-slate-50, .dark #addTugasModal .bg-slate-50 { background-color: #334155 !important; }
-    .dark input, .dark select, .dark textarea { background-color: #0f172a !important; color: #f8fafc !important; border-color: #334155 !important; }
-    .swipe-card { touch-action: pan-y; }
-  </style>
+  <link rel="stylesheet" href="css/style.css">
 </head>
-<body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-emerald-200">
+<body>
+  <!-- Thin Top Visual Loading Bar -->
+  <div id="topLoader" class="top-loader" aria-hidden="true"><div class="top-loader-bar"></div></div>
 
-  <!-- Layar Login Awal -->
-  <div id="pinModal" class="fixed inset-0 bg-slate-900/95 backdrop-blur-lg z-[100] hidden flex flex-col items-center justify-center p-4">
-    <div class="bg-white rounded-3xl w-full max-w-sm p-8 shadow-2xl transform transition-all text-center dark:bg-[#1e293b]">
-      <div class="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-6 text-4xl"><i class="fa-solid fa-shield-halved"></i></div>
-      <h2 class="text-2xl font-black text-slate-800 mb-2">Akses Terkunci</h2>
-      <p class="text-sm text-slate-500 mb-6">Masukkan kata sandi departemen.</p>
-      <input type="password" id="inputPin" onkeydown="if(event.key==='Enter') unlockApp()" placeholder="Kata Sandi..." class="w-full text-center tracking-widest text-lg font-bold bg-slate-50 border border-slate-200 rounded-xl p-4 mb-6 focus:ring-2 focus:ring-emerald-500 outline-none uppercase">
-      <button onclick="unlockApp()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-4 rounded-xl shadow-lg active:scale-95 transition-all">Buka Gembok</button>
-    </div>
+  <!-- Pull-to-Refresh Indicator -->
+  <div id="ptrIndicator" class="ptr" aria-hidden="true">
+    <svg class="ico ico-sm spin" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+    <span>Lepas untuk muat ulang...</span>
   </div>
 
-  <!-- Indikator Pull to Refresh -->
-  <div id="ptr-indicator" class="fixed top-0 left-0 w-full h-16 flex items-center justify-center -translate-y-full transition-transform duration-300 z-50 bg-slate-50 dark:bg-[#0f172a] shadow-sm">
-    <div class="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-bold text-sm">
-      <i class="fa-solid fa-arrow-rotate-right animate-spin text-lg"></i> Memuat Ulang...
-    </div>
+  <!-- Top-Anchored Error Alert -->
+  <div id="topAlert" class="top-alert hidden" role="alert">
+    <span id="topAlertMsg"></span>
+    <button type="button" class="top-alert-close" onclick="hideTopAlert()" aria-label="Tutup">&times;</button>
   </div>
 
-  <!-- Toast Notifikasi -->
-  <div id="toast" class="fixed top-4 right-4 z-50 transform translate-y-[-150%] transition-transform duration-300 bg-slate-900/95 text-white px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 text-sm font-bold border border-slate-700">
-    <i class="fa-solid fa-circle-check text-emerald-400 text-lg"></i> <span id="toastMsg">Berhasil!</span>
-  </div>
+  <!-- Floating Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite"><span id="toastMsg"></span></div>
 
-  <!-- Header -->
-  <header class="sticky top-0 z-40 bg-white/80 dark:bg-[#1e293b]/90 backdrop-blur-md shadow-sm border-b border-slate-200 px-4 py-4 transition-colors">
-    <div class="max-w-2xl mx-auto flex items-center justify-between">
-      <div class="flex items-start gap-3">
-        <div class="bg-emerald-100 text-emerald-600 p-2.5 rounded-xl mt-1"><i class="fa-solid fa-leaf text-xl"></i></div>
-        <div>
-          <h1 class="text-lg font-extrabold text-slate-800" id="headerTitle">Dept. Kebersihan</h1>
-          <!-- Ubah tanggal acara di bawah ini sesuai jadwal -->
-          <p class="text-[10px] font-bold text-emerald-600 uppercase tracking-wider">Pertemuan Wilayah 2027</p>
-        </div>
+  <!-- LOGIN SCREEN -->
+  <div id="loginScreen" class="modal-backdrop solid hidden">
+    <div class="login-card">
+      <div class="login-logo">
+        <svg class="ico ico-xl" viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
       </div>
-      <div class="flex items-center gap-2">
-        <button onclick="reportBug()" title="Laporkan Bug" class="w-10 h-10 flex items-center justify-center rounded-xl bg-red-50 text-red-500 hover:bg-red-100 dark:bg-red-900/20 dark:text-red-400 transition-all shrink-0"><i class="fa-solid fa-bug"></i></button>
-        <button onclick="toggleDarkMode()" title="Ubah Tema" class="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-yellow-400 hover:bg-slate-200 transition-all shrink-0"><i id="themeIcon" class="fa-solid fa-moon"></i></button>
-        <a href="panduan.html" title="Panduan Penggunaan" class="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-100 text-slate-500 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 transition-all shrink-0"><i class="fa-solid fa-circle-question"></i></a>
-      </div>
-    </div>
-  </header>
+      <h1 style="font-size:21px;font-weight:800;">Dept. Kebersihan</h1>
+      <p class="text-muted mt-1">Masukkan kata sandi akses sesuai peran Anda</p>
 
-  <main class="p-4 max-w-2xl mx-auto">
-    <!-- HALAMAN INVENTARIS -->
-    <div id="pageInven" class="block">
-      <div class="bg-white p-3 rounded-2xl shadow-sm border border-slate-100 mb-5 transition-colors">
-        <div class="flex gap-2 mb-3">
-          <div class="relative flex-1 group">
-            <div class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400"><i class="fa-solid fa-magnifying-glass text-sm"></i></div>
-            <input type="text" id="search" oninput="renderData()" class="bg-slate-50 border border-slate-200 text-slate-900 text-sm rounded-xl focus:ring-2 focus:ring-emerald-500 block w-full pl-10 p-3 outline-none" placeholder="Cari barang, box, gudang...">
+      <div id="apiSetupWarn" class="setup-warn mt-3 hidden">
+        URL backend belum diatur. Buka <strong>js/app.js</strong> lalu tempel URL <strong>/exec</strong> hasil Deploy <strong>Kode.gs</strong> ke <span class="mono">APP_CONFIG.API_URL</span>.
+      </div>
+
+      <form onsubmit="handleLoginSubmit(event)" autocomplete="off">
+        <input type="password" id="loginPin" class="input pin-input" placeholder="KATA SANDI" required autocomplete="current-password">
+        <div id="loginErr" class="err-text hidden"></div>
+        <button type="submit" id="loginBtn" class="btn btn-primary btn-lg">Buka Akses</button>
+      </form>
+      <p class="text-muted mt-3" style="font-size:11px;">Versi 4.1 &bull; <a href="panduan.html" style="text-decoration:underline;color:var(--primary-text);font-weight:700;">Lihat Panduan</a></p>
+    </div>
+  </div>
+
+  <!-- MAIN APP SHELL -->
+  <div id="appShell" class="hidden">
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="brand">
+          <div class="brand-mark">
+            <svg class="ico ico-lg" viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
           </div>
-          <div class="flex bg-slate-100 dark:bg-slate-800 p-1.5 rounded-xl shrink-0 gap-1 items-center transition-colors">
-            <button onclick="setViewMode('list')" id="btnListView" class="w-10 h-10 flex items-center justify-center rounded-lg text-sm font-bold bg-white dark:bg-slate-700 text-emerald-600 shadow-sm transition-all"><i class="fa-solid fa-list-ul"></i></button>
-            <button onclick="setViewMode('grid')" id="btnGridView" class="w-10 h-10 flex items-center justify-center rounded-lg text-sm font-bold text-slate-400 hover:text-slate-600 transition-all"><i class="fa-solid fa-border-all"></i></button>
+          <div class="brand-text">
+            <div class="brand-title" id="headerTitle">Dept. Kebersihan</div>
+            <div class="brand-sub" id="headerSub">Pertemuan Wilayah 2027</div>
           </div>
         </div>
-        <div class="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
-          <button onclick="setCategory('Semua', this)" class="cat-chip cat-active px-4 py-1.5 rounded-full text-xs font-bold whitespace-nowrap bg-emerald-600 text-white shadow-sm shadow-emerald-200">Semua</button>
-          <button onclick="setCategory('Alat / Sabun', this)" class="cat-chip px-4 py-1.5 rounded-full text-xs font-bold whitespace-nowrap bg-white text-slate-500 border border-slate-200 dark:bg-slate-800">Alat / Sabun</button>
-          <button onclick="setCategory('Habis Pakai', this)" class="cat-chip px-4 py-1.5 rounded-full text-xs font-bold whitespace-nowrap bg-white text-slate-500 border border-slate-200 dark:bg-slate-800">Habis Pakai</button>
+        <div class="header-actions">
+          <button type="button" id="btnRefresh" class="icon-btn" onclick="refreshCurrentData(true)" title="Sinkronkan Data"></button>
+          <button type="button" id="btnBug" class="icon-btn icon-btn-danger" onclick="openBugModal()" title="Lapor Kendala / Bug"></button>
+          <button type="button" id="btnTheme" class="icon-btn" onclick="toggleDarkMode()" title="Ganti Tema"></button>
+          <a href="panduan.html" id="btnGuide" class="icon-btn" title="Panduan Penggunaan"></a>
+          <button type="button" id="btnLogout" class="icon-btn" onclick="handleLogout()" title="Keluar"></button>
         </div>
       </div>
-
-      <!-- Animasi Loading (Di bawah pencarian, di atas daftar barang) -->
-      <div id="loading" class="flex flex-col items-center justify-center py-16 hidden">
-        <div class="w-12 h-12 border-4 border-slate-100 dark:border-slate-700 border-t-emerald-500 rounded-full animate-spin mb-4"></div>
-        <p class="text-slate-500 font-medium text-sm animate-pulse">Memuat Data...</p>
-      </div>
-
-      <div id="content" class="space-y-4"></div>
-
-      <!-- Tombol Tambah & Cetak PDF -->
-      <div class="fixed bottom-24 right-6 z-30 flex flex-col gap-3 items-end">
-        <button onclick="openReportModal()" title="Cetak Laporan PDF" class="w-12 h-12 bg-indigo-600 hover:bg-indigo-700 text-white rounded-full shadow-lg flex items-center justify-center text-lg active:scale-90 transition-transform"><i class="fa-solid fa-file-pdf"></i></button>
-        <button onclick="openAddModal()" title="Tambah Barang Baru" class="w-14 h-14 bg-emerald-600 hover:bg-emerald-700 text-white rounded-full shadow-lg flex items-center justify-center text-xl active:scale-90 transition-transform"><i class="fa-solid fa-plus"></i></button>
-      </div>
-    </div>
-
-    <!-- HALAMAN CHECKLIST PRA-HARI H -->
-    <div id="pageTugas" class="hidden">
-      <div class="flex justify-between items-center mb-4 px-1">
-        <h2 class="text-xl font-black text-slate-800 dark:text-white">Checklist Lapangan</h2>
-        <button onclick="openAddTugasModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-md active:scale-95 transition-all"><i class="fa-solid fa-plus mr-1"></i> Set Tugas</button>
-      </div>
-      <div id="tugasContent" class="space-y-3"></div>
-    </div>
-  </main>
-
-  <!-- BOTTOM NAVIGATION -->
-  <nav class="fixed bottom-0 w-full bg-white dark:bg-[#1e293b] border-t border-slate-200 pb-safe pt-2 px-6 z-40 shadow-[0_-4px_20px_rgba(0,0,0,0.05)] transition-colors">
-    <div class="flex justify-around max-w-sm mx-auto mb-2">
-      <button onclick="switchPage('inven')" id="navInven" class="flex flex-col items-center gap-1 text-emerald-600 transition-colors w-20">
-        <i class="fa-solid fa-box text-xl"></i><span class="text-[10px] font-bold">Gudang</span>
-      </button>
-      <button onclick="switchPage('tugas')" id="navTugas" class="flex flex-col items-center gap-1 text-slate-400 dark:text-slate-500 transition-colors w-20">
-        <i class="fa-solid fa-clipboard-check text-xl"></i><span class="text-[10px] font-bold">Checklist</span>
-      </button>
-    </div>
-  </nav>
-
-  <!-- Modal Peminjaman / Pengembalian -->
-  <div id="pinjamModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl transform transition-all dark:bg-[#1e293b]">
-      <div class="flex justify-between items-start mb-4">
-        <div>
-          <div id="pinjamIcon" class="w-12 h-12 rounded-2xl flex items-center justify-center mb-3"></div>
-          <h3 class="text-base font-extrabold text-slate-800" id="pinjamTitle">Konfirmasi</h3>
+      <div class="status-strip">
+        <div class="strip-left">
+          <span id="wilayahSlot"></span>
+          <span id="roleBadge" class="badge b-muted"></span>
         </div>
-        <button onclick="closePinjamModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200"><i class="fa-solid fa-xmark"></i></button>
-      </div>
-      <input type="hidden" id="pinjamItemId">
-      <input type="hidden" id="pinjamAksi">
-      <p class="text-sm text-slate-600 mb-5" id="pinjamDesc"></p>
-      <div class="bg-slate-50 p-4 rounded-2xl border border-slate-100 space-y-4 mb-5">
-        <div>
-          <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1.5">Jumlah Barang</label>
-          <div class="flex items-center gap-3">
-            <input type="number" id="pinjamQty" placeholder="1" step="0.01" min="0" class="w-24 text-center bg-white border border-slate-200 rounded-xl p-2 text-base font-extrabold text-emerald-600 outline-none">
-            <span id="pinjamSatuan" class="text-sm font-semibold text-slate-400">pcs</span>
-          </div>
-        </div>
-        <div>
-          <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1.5">Nama Kru</label>
-          <input type="text" id="pinjamNamaInput" placeholder="Ketik nama manual..." class="w-full bg-white border border-slate-200 rounded-xl p-3 text-sm outline-none">
+        <div class="strip-right">
+          <button type="button" id="queueBtn" class="queue-btn hidden" onclick="flushQueue(true)"></button>
+          <span id="syncStatus" class="sync-pill"><span class="sync-dot" id="syncDot"></span><span id="syncText">Siap</span></span>
         </div>
       </div>
-      <button type="button" onclick="submitPinjam(event)" id="pinjamSubmitBtn" class="w-full text-white font-bold py-3.5 rounded-xl text-sm shadow-lg active:scale-95 transition-all">Konfirmasi</button>
-    </div>
-  </div>
+    </header>
 
-  <!-- Modal Tambah Barang -->
-  <div id="addModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl max-h-[90vh] overflow-y-auto transform transition-all dark:bg-[#1e293b]">
-      <div class="flex justify-between items-center mb-5">
-        <div class="flex items-center gap-2">
-          <div class="bg-emerald-100 text-emerald-600 p-2 rounded-lg"><i class="fa-solid fa-box-open"></i></div>
-          <h3 class="text-base font-extrabold text-slate-800">Barang Baru</h3>
-        </div>
-        <button onclick="closeAddModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200"><i class="fa-solid fa-xmark"></i></button>
+    <div id="announceWrap" class="announce-wrap hidden"></div>
+
+    <main class="app-main">
+      <!-- Dedicated Loading & Error Containers (never overwrite spinner) -->
+      <div id="globalLoading" class="state-box hidden">
+        <div class="spinner-ring"></div>
+        <h4>Memuat data wilayah...</h4>
+        <p>Mengambil inventaris, personil, dan tugas terbaru.</p>
       </div>
-      <form onsubmit="submitNewItem(event)" class="space-y-4" id="addItemForm">
-        <div>
-          <label class="block text-xs font-bold text-slate-500 uppercase mb-1.5">Nama Barang</label>
-          <input type="text" id="newName" required class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm outline-none">
-        </div>
-        <div class="grid grid-cols-2 gap-3">
+      <div id="globalError" class="state-box hidden">
+        <h4>Gagal terhubung ke server</h4>
+        <p id="globalErrorMsg">Periksa koneksi internet Anda lalu coba lagi.</p>
+        <button type="button" class="btn btn-primary" onclick="refreshCurrentData(true)">Muat Ulang</button>
+      </div>
+
+      <!-- PAGE: DASHBOARD PROGRESS -->
+      <section id="pageDashboard" class="hidden"></section>
+
+      <!-- PAGE: GUDANG / INVENTARIS -->
+      <section id="pageGudang" class="hidden">
+        <div class="sec-head">
           <div>
-            <label class="block text-xs font-bold text-slate-500 uppercase mb-1.5">Kategori</label>
-            <select id="newCategory" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm outline-none">
+            <h2 class="sec-title">Gudang &amp; Inventaris</h2>
+            <div class="sec-sub" id="invPoolNote"></div>
+          </div>
+          <div class="btn-row" id="invTopActions"></div>
+        </div>
+
+        <details class="collap" id="invSummaryDetails">
+          <summary>
+            <span>Ringkasan Stok (<span id="invSumShort">0 item</span>)</span>
+            <svg class="ico ico-sm chev" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+          </summary>
+          <div class="collap-body">
+            <div class="kpi-grid kpi-grid-3" id="invSummaryGrid" style="margin-bottom:0;"></div>
+          </div>
+        </details>
+
+        <div class="seg">
+          <button type="button" id="tabInvBawaan" class="seg-btn active" onclick="setInvTab('BAWAAN')">Akan Dibawa</button>
+          <button type="button" id="tabInvSemua" class="seg-btn" onclick="setInvTab('SEMUA')">Inven Master</button>
+        </div>
+
+        <div class="toolbar">
+          <div class="search-row">
+            <div class="search-box">
+              <svg class="ico ico-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input type="search" id="invSearch" class="input search-input" placeholder="Cari barang, ID, box, gudang..." oninput="onInvSearch()">
+            </div>
+            <button type="button" id="btnViewList" class="icon-btn" onclick="setInvView('list')" title="Tampilan Daftar"></button>
+            <button type="button" id="btnViewGrid" class="icon-btn" onclick="setInvView('grid')" title="Tampilan Kotak"></button>
+          </div>
+          <div class="chips" id="invCatChips">
+            <button type="button" class="chip active" onclick="setInvCat('Semua')">Semua</button>
+            <button type="button" class="chip" onclick="setInvCat('Alat / Sabun')">Alat / Sabun</button>
+            <button type="button" class="chip" onclick="setInvCat('Habis Pakai')">Habis Pakai</button>
+            <button type="button" class="chip chip-warn" id="chipDipinjam" onclick="toggleInvDipinjam()">Sedang Dipinjam</button>
+            <button type="button" class="chip chip-warn" id="chipMenipis" onclick="toggleInvMenipis()">Stok Menipis</button>
+          </div>
+          <div class="filter-select-row">
+            <select id="invBoxFilter" class="select select-sm" onchange="onInvFilterChange()"><option value="SEMUA">Semua Box</option></select>
+            <select id="invGudangFilter" class="select select-sm" onchange="onInvFilterChange()"><option value="SEMUA">Semua Gudang</option></select>
+          </div>
+        </div>
+
+        <div class="hint-line">
+          <span id="invCountLine">0 barang</span>
+          <span id="invSwipeHint">Geser kiri: Pakai &bull; Kanan: Kembali</span>
+        </div>
+        <div id="invContainer"></div>
+      </section>
+
+      <!-- PAGE: TUGAS & CHECKLIST -->
+      <section id="pageTugas" class="hidden"></section>
+
+      <!-- PAGE: PERSONIL -->
+      <section id="pagePersonil" class="hidden"></section>
+
+      <!-- PAGE: PANEL PENGAWAS -->
+      <section id="pagePengawas" class="hidden"></section>
+
+      <!-- PAGE: PANEL DEVELOPER -->
+      <section id="pageDev" class="hidden"></section>
+    </main>
+
+    <!-- ADAPTIVE BOTTOM NAVIGATION (max 5 items) -->
+    <nav class="bottom-nav" aria-label="Navigasi Utama">
+      <div class="bottom-nav-inner" id="bottomNavInner"></div>
+    </nav>
+  </div>
+
+  <!-- MODAL: PAKAI / KEMBALI BARANG -->
+  <div id="modalPinjam" class="modal-backdrop hidden" onclick="backdropClose(event,'modalPinjam')">
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <h3 class="modal-title" id="mpTitle">Pakai Barang</h3>
+        <button type="button" class="modal-close" onclick="closeModal('modalPinjam')">&times;</button>
+      </div>
+      <form id="formPinjam" onsubmit="submitPinjam(event)">
+        <input type="hidden" id="mpId">
+        <input type="hidden" id="mpDir">
+        <div class="card-soft mb-2">
+          <div style="font-weight:800;font-size:14px;" id="mpName"></div>
+          <div class="text-muted" id="mpMeta"></div>
+        </div>
+        <div class="field">
+          <label class="label">Jumlah (<span id="mpUnit">pcs</span>)</label>
+          <div class="stepper">
+            <button type="button" class="step-btn" onclick="stepPinjamQty(-1)">&minus;</button>
+            <input type="number" id="mpQty" class="input step-input" value="1" step="0.01" min="0.01" required>
+            <button type="button" class="step-btn" onclick="stepPinjamQty(1)">+</button>
+          </div>
+          <div class="chips mt-1" id="mpQuickQty"></div>
+        </div>
+        <div class="field">
+          <label class="label">Nama Kru / Penanggung Jawab</label>
+          <input type="text" id="mpNama" class="input" placeholder="Ketik atau pilih di bawah..." required>
+          <div class="chips mt-1" id="mpNameChips"></div>
+        </div>
+        <div class="field">
+          <label class="label">Catatan Singkat (Opsional)</label>
+          <input type="text" id="mpCatatan" class="input" placeholder="Misal: Untuk Toilet Lt. 2">
+        </div>
+        <div class="modal-foot">
+          <button type="submit" id="mpSubmit" class="btn btn-lg btn-danger-solid">Konfirmasi Pakai</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: TAMBAH / EDIT BARANG -->
+  <div id="modalItem" class="modal-backdrop hidden" onclick="backdropClose(event,'modalItem')">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 class="modal-title" id="miTitle">Barang Baru</h3>
+        <button type="button" class="modal-close" onclick="closeModal('modalItem')">&times;</button>
+      </div>
+      <form id="formItem" onsubmit="submitItem(event)">
+        <input type="hidden" id="miId">
+        <div class="field">
+          <label class="label">Nama Barang</label>
+          <input type="text" id="miNama" class="input" required>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label class="label">Kategori</label>
+            <select id="miKat" class="select">
               <option value="Alat / Sabun">Alat / Sabun</option>
               <option value="Habis Pakai">Habis Pakai</option>
             </select>
           </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-500 uppercase mb-1.5">Gudang Penyimpanan</label>
-            <input type="text" id="newLocation" placeholder="Cth: BK Kanguru" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm outline-none">
-          </div>
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-slate-500 uppercase mb-1.5">Lokasi Box</label>
-            <input type="text" id="newLokasiBox" placeholder="Cth: Box 1" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm outline-none">
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-500 uppercase mb-1.5">Akan Dibawa?</label>
-            <select id="newBawaKeGedung" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm outline-none">
+          <div class="field">
+            <label class="label">Akan Dibawa?</label>
+            <select id="miBawa" class="select">
               <option value="YA">YA</option>
               <option value="TIDAK">TIDAK</option>
             </select>
           </div>
         </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-slate-500 uppercase mb-1.5">Total Stok</label>
-            <input type="number" id="newTotal" required step="0.01" min="0" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm outline-none">
+        <div class="grid-2">
+          <div class="field">
+            <label class="label">Total Stok</label>
+            <input type="number" id="miTotal" class="input" step="0.01" min="0" required>
           </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-500 uppercase mb-1.5">Satuan</label>
-            <input type="text" id="newUnit" placeholder="pcs" required class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm outline-none">
+          <div class="field">
+            <label class="label">Satuan</label>
+            <input type="text" id="miSatuan" class="input" placeholder="pcs / pack / botol" required>
           </div>
         </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-500 uppercase mb-1.5">Keterangan</label>
-          <input type="text" id="newDesc" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm outline-none">
+        <div class="grid-2">
+          <div class="field">
+            <label class="label">Gudang Penyimpanan</label>
+            <input type="text" id="miGudang" class="input" placeholder="Misal: BK Kanguru">
+          </div>
+          <div class="field">
+            <label class="label">Lokasi Box</label>
+            <input type="text" id="miBox" class="input" placeholder="Misal: Box 1">
+          </div>
         </div>
-        <button type="submit" id="submitBtn" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-xl text-sm shadow-lg active:scale-95 transition-all">Simpan Data</button>
+        <div class="grid-2 grid-2-sm">
+          <div class="field">
+            <label class="label">Zona Penempatan</label>
+            <input type="text" id="miZona" class="input" placeholder="Opsional" list="zonaDatalist">
+          </div>
+          <div class="field" id="miScopeWrap">
+            <label class="label">Kepemilikan Stok</label>
+            <select id="miScope" class="select"></select>
+          </div>
+        </div>
+        <div class="field">
+          <label class="label">Keterangan</label>
+          <input type="text" id="miKet" class="input" placeholder="Kondisi, ukuran, catatan laundry...">
+        </div>
+        <div class="modal-foot">
+          <button type="submit" id="miSubmit" class="btn btn-primary btn-lg">Simpan Barang</button>
+          <div id="miExtraRow" class="grid-2 hidden">
+            <button type="button" class="btn btn-info" onclick="openTransferFromEdit()">Pindah / Pecah Box</button>
+            <button type="button" class="btn btn-danger" onclick="deleteItemFromEdit()">Hapus Barang</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+  <datalist id="zonaDatalist"></datalist>
+  <datalist id="personilPinDatalist"></datalist>
+
+  <!-- MODAL: TRANSFER / PECAH STOK ANTAR-BOX -->
+  <div id="modalTransfer" class="modal-backdrop hidden" onclick="backdropClose(event,'modalTransfer')">
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <h3 class="modal-title">Pindah / Pecah Stok Box</h3>
+        <button type="button" class="modal-close" onclick="closeModal('modalTransfer')">&times;</button>
+      </div>
+      <form id="formTransfer" onsubmit="submitTransfer(event)">
+        <input type="hidden" id="mtId">
+        <div class="card-soft mb-2">
+          <div style="font-weight:800;font-size:14px;" id="mtName"></div>
+          <div class="text-muted" id="mtFrom"></div>
+        </div>
+        <div class="field">
+          <label class="label">Jumlah yang Dipindah</label>
+          <input type="number" id="mtQty" class="input" step="0.01" min="0.01" required>
+          <div class="text-muted mt-1" id="mtMaxHint"></div>
+        </div>
+        <div class="field">
+          <label class="label">Box Tujuan (kosongkan = Tanpa Box)</label>
+          <input type="text" id="mtBox" class="input" placeholder="Misal: Box 2">
+        </div>
+        <div class="field">
+          <label class="label">Gudang Tujuan</label>
+          <input type="text" id="mtGudang" class="input" placeholder="Biarkan sama jika satu gudang">
+        </div>
+        <p class="text-muted">Jika barang &amp; satuan sama sudah ada di box tujuan, stok akan otomatis digabung. Jika belum, baris baru dibuat otomatis.</p>
+        <div class="modal-foot">
+          <button type="submit" id="mtSubmit" class="btn btn-primary btn-lg">Pindahkan Stok</button>
+        </div>
       </form>
     </div>
   </div>
 
-  <!-- Modal Edit Barang -->
-  <div id="editItemModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl max-h-[90vh] overflow-y-auto transform transition-all dark:bg-[#1e293b]">
-      <div class="flex justify-between items-center mb-5">
-        <div class="flex items-center gap-2">
-          <div class="bg-amber-100 text-amber-600 p-2 rounded-lg"><i class="fa-solid fa-pen-to-square"></i></div>
-          <h3 class="text-base font-extrabold text-slate-800">Edit Barang</h3>
-        </div>
-        <button onclick="closeEditItemModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200"><i class="fa-solid fa-xmark"></i></button>
+  <!-- MODAL: TAMBAH / EDIT PERSONIL -->
+  <div id="modalPersonil" class="modal-backdrop hidden" onclick="backdropClose(event,'modalPersonil')">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 class="modal-title" id="mprTitle">Tambah Personil</h3>
+        <button type="button" class="modal-close" onclick="closeModal('modalPersonil')">&times;</button>
       </div>
-      <form onsubmit="submitEditItem(event)" class="space-y-4" id="editItemForm">
-        <input type="hidden" id="editId">
-        <div>
-          <label class="block text-xs font-bold text-slate-500 uppercase mb-1.5">Nama Barang</label>
-          <input type="text" id="editName" required class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm outline-none">
+      <form id="formPersonil" onsubmit="submitPersonil(event)">
+        <input type="hidden" id="mprId">
+        <div class="grid-2 grid-2-sm">
+          <div class="field">
+            <label class="label">Nama Lengkap</label>
+            <input type="text" id="mprNama" class="input" required>
+          </div>
+          <div class="field">
+            <label class="label">Nama Panggilan</label>
+            <input type="text" id="mprPanggil" class="input" placeholder="Opsional">
+          </div>
         </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-slate-500 uppercase mb-1.5">Kategori</label>
-            <select id="editCategory" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm outline-none">
-              <option value="Alat / Sabun">Alat / Sabun</option>
-              <option value="Habis Pakai">Habis Pakai</option>
+        <div class="grid-2">
+          <div class="field">
+            <label class="label">Peran</label>
+            <select id="mprPeran" class="select">
+              <option value="KRU">KRU</option>
+              <option value="PENGAWAS">PENGAWAS</option>
+              <option value="ADMIN_WILAYAH">ADMIN_WILAYAH</option>
             </select>
           </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-500 uppercase mb-1.5">Gudang Penyimpanan</label>
-            <input type="text" id="editLocation" required class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm outline-none">
-          </div>
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-slate-500 uppercase mb-1.5">Lokasi Box</label>
-            <input type="text" id="editLokasiBox" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm outline-none">
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-500 uppercase mb-1.5">Akan Dibawa?</label>
-            <select id="editBawaKeGedung" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm outline-none">
-              <option value="YA">YA</option>
-              <option value="TIDAK">TIDAK</option>
+          <div class="field">
+            <label class="label">Shift</label>
+            <select id="mprShift" class="select">
+              <option value="Full Day">Full Day</option>
+              <option value="Pagi">Pagi</option>
+              <option value="Siang">Siang</option>
+              <option value="Sore">Sore</option>
             </select>
           </div>
         </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-slate-500 uppercase mb-1.5">Total Stok Awal</label>
-            <input type="number" id="editTotal" required step="0.01" min="0" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm outline-none">
+        <div class="grid-2 grid-2-sm">
+          <div class="field">
+            <label class="label">No. WhatsApp</label>
+            <input type="tel" id="mprWa" class="input" placeholder="0812xxxxxxxx">
           </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-500 uppercase mb-1.5">Satuan</label>
-            <input type="text" id="editUnit" required class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm outline-none">
+          <div class="field">
+            <label class="label">Zona Default</label>
+            <input type="text" id="mprZona" class="input" list="zonaDatalist" placeholder="Pilih / ketik">
           </div>
         </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-500 uppercase mb-1.5">Keterangan</label>
-          <input type="text" id="editDesc" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm outline-none">
+        <div class="grid-2">
+          <div class="field">
+            <label class="label">Status</label>
+            <select id="mprStatus" class="select">
+              <option value="AKTIF">AKTIF</option>
+              <option value="NONAKTIF">NONAKTIF</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="label">Catatan</label>
+            <input type="text" id="mprCat" class="input" placeholder="Opsional">
+          </div>
         </div>
-        <button type="submit" id="submitEditBtn" class="w-full bg-amber-500 hover:bg-amber-600 text-white font-bold py-3.5 rounded-xl text-sm shadow-lg active:scale-95 transition-all">Update Data</button>
+        <div class="modal-foot">
+          <button type="submit" id="mprSubmit" class="btn btn-primary btn-lg">Simpan Personil</button>
+          <button type="button" id="mprDeleteBtn" class="btn btn-danger btn-block hidden" onclick="deletePersonilFromModal()">Hapus Personil</button>
+        </div>
       </form>
     </div>
   </div>
 
-  <!-- Modal Tambah Tugas Pra-Hari H -->
-  <div id="addTugasModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl transform transition-all dark:bg-[#1e293b]">
-      <div class="flex justify-between items-center mb-5">
-        <div class="flex items-center gap-2">
-          <div class="bg-indigo-100 text-indigo-600 p-2 rounded-lg"><i class="fa-solid fa-user-gear"></i></div>
-          <h3 class="text-base font-extrabold text-slate-800">Set Tugas Kru</h3>
-        </div>
-        <button onclick="closeAddTugasModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200"><i class="fa-solid fa-xmark"></i></button>
+  <!-- MODAL: TAMBAH / EDIT TUGAS -->
+  <div id="modalTugas" class="modal-backdrop hidden" onclick="backdropClose(event,'modalTugas')">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 class="modal-title" id="mtgTitle">Tugas Baru</h3>
+        <button type="button" class="modal-close" onclick="closeModal('modalTugas')">&times;</button>
       </div>
-      <form onsubmit="submitNewTugas(event)" class="space-y-4" id="addTugasForm">
-        <div>
-          <label class="block text-xs font-bold text-slate-500 uppercase mb-1.5">Nama Kru / Relawan</label>
-          <input type="text" id="tugasNama" required class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm outline-none" placeholder="Misal: Budi">
+      <form id="formTugas" onsubmit="submitTugas(event)">
+        <input type="hidden" id="mtgId">
+        <div class="field">
+          <label class="label">Area / Judul Tugas</label>
+          <input type="text" id="mtgArea" class="input" placeholder="Misal: Bersihkan & refill sabun Toilet Lt. 1" required>
         </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-500 uppercase mb-1.5">Area Tugas</label>
-          <input type="text" id="tugasArea" required class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm outline-none" placeholder="Misal: Toilet Lt. 2">
+        <div class="grid-2 grid-2-sm">
+          <div class="field">
+            <label class="label">Zona / Area</label>
+            <input type="text" id="mtgZona" class="input" list="zonaDatalist" placeholder="Pilih zona">
+          </div>
+          <div class="field">
+            <label class="label">Shift</label>
+            <select id="mtgShift" class="select">
+              <option value="Pagi">Pagi</option>
+              <option value="Siang">Siang</option>
+              <option value="Sore">Sore</option>
+              <option value="Full Day">Full Day</option>
+            </select>
+          </div>
         </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-500 uppercase mb-1.5">Alat yang Harus Dibawa</label>
-          <textarea id="tugasAlat" required class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm outline-none" rows="3" placeholder="Misal: Sapu (1), Wipol (1), Lap (2)"></textarea>
+        <div class="grid-2 grid-2-sm">
+          <div class="field">
+            <label class="label">Pilih Personil (Opsional)</label>
+            <select id="mtgPrsSel" class="select" onchange="onTugasPrsSelect()"><option value="">-- Ketik manual --</option></select>
+          </div>
+          <div class="field">
+            <label class="label">Nama Kru / PJ</label>
+            <input type="text" id="mtgNama" class="input" placeholder="Nama penanggung jawab" required>
+          </div>
         </div>
-        <button type="submit" id="submitTugasBtn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 rounded-xl text-sm shadow-lg active:scale-95 transition-all">Simpan Tugas Pra-Acara</button>
+        <div class="grid-2">
+          <div class="field">
+            <label class="label">Prioritas</label>
+            <select id="mtgPrio" class="select">
+              <option value="Tinggi">Tinggi</option>
+              <option value="Sedang" selected>Sedang</option>
+              <option value="Rendah">Rendah</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="label">Status</label>
+            <select id="mtgStatus" class="select">
+              <option value="BELUM">BELUM</option>
+              <option value="BERJALAN">BERJALAN</option>
+              <option value="SELESAI">SELESAI</option>
+              <option value="KENDALA">KENDALA</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label class="label">Alat yang Dibawa</label>
+          <textarea id="mtgAlat" class="textarea" rows="2" placeholder="Misal: Sapu (2), Wipol (1), Lap kanebo (2)"></textarea>
+        </div>
+        <div class="field">
+          <label class="label">Catatan Lapangan</label>
+          <input type="text" id="mtgCat" class="input" placeholder="Opsional">
+        </div>
+        <div class="modal-foot">
+          <button type="submit" id="mtgSubmit" class="btn btn-primary btn-lg">Simpan Tugas</button>
+          <button type="button" id="mtgDeleteBtn" class="btn btn-danger btn-block hidden" onclick="deleteTugasFromModal()">Hapus Tugas</button>
+        </div>
       </form>
     </div>
   </div>
 
-  <!-- Modal Export Laporan -->
-  <div id="reportModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl transform transition-all dark:bg-[#1e293b]">
-      <div class="flex justify-between items-start mb-4">
-        <div>
-          <div class="w-12 h-12 rounded-2xl flex items-center justify-center mb-3 bg-indigo-100 text-indigo-600 text-xl"><i class="fa-solid fa-file-pdf"></i></div>
-          <h3 class="text-base font-extrabold text-slate-800">Cetak Laporan</h3>
-        </div>
-        <button onclick="closeReportModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200"><i class="fa-solid fa-xmark"></i></button>
+  <!-- MODAL: UPDATE PROGRESS / LAPOR KENDALA TUGAS -->
+  <div id="modalTugasNote" class="modal-backdrop hidden" onclick="backdropClose(event,'modalTugasNote')">
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <h3 class="modal-title">Update Status &amp; Catatan</h3>
+        <button type="button" class="modal-close" onclick="closeModal('modalTugasNote')">&times;</button>
       </div>
-      <div class="space-y-3">
-        <button onclick="generatePDF('stok')" class="w-full text-left bg-slate-50 border border-slate-200 p-4 rounded-xl flex items-center gap-4 group hover:border-indigo-300 transition-colors">
-          <div class="w-10 h-10 rounded-lg bg-white flex items-center justify-center text-indigo-500 shadow-sm"><i class="fa-solid fa-boxes-stacked"></i></div>
-          <div>
-            <h4 class="font-bold text-slate-800 text-sm">Laporan Stok Akhir</h4>
-            <p class="text-[10px] text-slate-500">Sisa barang & barang belum kembali</p>
+      <form id="formTugasNote" onsubmit="submitTugasNote(event)">
+        <input type="hidden" id="mtnId">
+        <div class="card-soft mb-2" style="font-weight:700;font-size:13.5px;" id="mtnTitle"></div>
+        <div class="grid-2">
+          <div class="field">
+            <label class="label">Status</label>
+            <select id="mtnStatus" class="select">
+              <option value="BELUM">BELUM</option>
+              <option value="BERJALAN">BERJALAN</option>
+              <option value="SELESAI">SELESAI</option>
+              <option value="KENDALA">KENDALA</option>
+            </select>
           </div>
-        </button>
-        <button onclick="generatePDF('penggunaan')" class="w-full text-left bg-slate-50 border border-slate-200 p-4 rounded-xl flex items-center gap-4 group hover:border-indigo-300 transition-colors">
-          <div class="w-10 h-10 rounded-lg bg-white flex items-center justify-center text-indigo-500 shadow-sm"><i class="fa-solid fa-users-viewfinder"></i></div>
-          <div>
-            <h4 class="font-bold text-slate-800 text-sm">Laporan Penggunaan</h4>
-            <p class="text-[10px] text-slate-500">Detail kru yang memakai barang</p>
+          <div class="field">
+            <label class="label">Progress (%)</label>
+            <select id="mtnPct" class="select">
+              <option value="0">0%</option>
+              <option value="25">25%</option>
+              <option value="50">50%</option>
+              <option value="75">75%</option>
+              <option value="100">100%</option>
+            </select>
           </div>
-        </button>
+        </div>
+        <div class="field">
+          <label class="label">Catatan / Detail Kendala</label>
+          <textarea id="mtnCat" class="textarea" rows="3" placeholder="Jelaskan progres atau kendala lapangan..."></textarea>
+        </div>
+        <div class="field">
+          <label class="label">Diperbarui Oleh</label>
+          <input type="text" id="mtnPelaku" class="input" placeholder="Nama Anda">
+        </div>
+        <div class="modal-foot">
+          <button type="submit" id="mtnSubmit" class="btn btn-primary btn-lg">Simpan Update</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: LAPOR BUG IN-APP -->
+  <div id="modalBug" class="modal-backdrop hidden" onclick="backdropClose(event,'modalBug')">
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <h3 class="modal-title">Lapor Kendala / Bug</h3>
+        <button type="button" class="modal-close" onclick="closeModal('modalBug')">&times;</button>
+      </div>
+      <form id="formBug" onsubmit="submitBug(event)">
+        <div class="grid-2">
+          <div class="field">
+            <label class="label">Kategori</label>
+            <select id="mbKat" class="select">
+              <option value="Bug">Bug</option>
+              <option value="Sinyal">Sinyal / Sync</option>
+              <option value="Data">Data Salah</option>
+              <option value="UI">Tampilan</option>
+              <option value="Saran">Saran</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="label">Prioritas</label>
+            <select id="mbPrio" class="select">
+              <option value="Tinggi">Tinggi</option>
+              <option value="Sedang" selected>Sedang</option>
+              <option value="Rendah">Rendah</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label class="label">Nama Pelapor</label>
+          <input type="text" id="mbPelapor" class="input" placeholder="Nama Anda" required>
+        </div>
+        <div class="field">
+          <label class="label">Deskripsi Kendala</label>
+          <textarea id="mbDesc" class="textarea" rows="3" placeholder="Ceritakan apa yang terjadi..." required></textarea>
+        </div>
+        <p class="text-muted">Wilayah, peran, versi aplikasi, dan info browser dilampirkan otomatis ke Panel Developer.</p>
+        <div class="modal-foot">
+          <button type="submit" id="mbSubmit" class="btn btn-danger-solid btn-lg">Kirim Laporan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: DEVELOPER — TAMBAH / EDIT WILAYAH -->
+  <div id="modalWilayah" class="modal-backdrop hidden" onclick="backdropClose(event,'modalWilayah')">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 class="modal-title" id="mwTitle">Tambah Wilayah</h3>
+        <button type="button" class="modal-close" onclick="closeModal('modalWilayah')">&times;</button>
+      </div>
+      <form id="formWilayah" onsubmit="submitWilayah(event)">
+        <input type="hidden" id="mwIsEdit" value="0">
+        <div class="grid-2">
+          <div class="field">
+            <label class="label">ID Wilayah</label>
+            <input type="text" id="mwId" class="input" placeholder="Misal: YGY-01" style="text-transform:uppercase;" required>
+          </div>
+          <div class="field">
+            <label class="label">Status</label>
+            <select id="mwStatus" class="select">
+              <option value="AKTIF">AKTIF</option>
+              <option value="MAINTENANCE">MAINTENANCE</option>
+              <option value="ARSIP">ARSIP</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label class="label">Nama Wilayah</label>
+          <input type="text" id="mwNama" class="input" placeholder="Misal: Semarang (Bahasa Jawa)" required>
+        </div>
+        <div class="grid-2 grid-2-sm">
+          <div class="field">
+            <label class="label">Kota / Venue</label>
+            <input type="text" id="mwKota" class="input" placeholder="Misal: Semarang (BK Kanguru)">
+          </div>
+          <div class="field">
+            <label class="label">Stok Pool</label>
+            <input type="text" id="mwPool" class="input" placeholder="Kosong = stok sendiri" style="text-transform:uppercase;">
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label class="label">Nama Acara</label>
+            <input type="text" id="mwAcara" class="input" value="Pertemuan Wilayah 2027">
+          </div>
+          <div class="field">
+            <label class="label">Tanggal Acara</label>
+            <input type="text" id="mwTanggal" class="input" value="2027">
+          </div>
+        </div>
+        <div class="grid-2 grid-2-sm">
+          <div class="field">
+            <label class="label">Koordinator</label>
+            <input type="text" id="mwKoord" class="input" placeholder="Opsional">
+          </div>
+          <div class="field">
+            <label class="label">No. WA Koordinator</label>
+            <input type="tel" id="mwWa" class="input" placeholder="0812xxxxxxxx">
+          </div>
+        </div>
+        <div class="field">
+          <label class="label">Daftar Zona (pisahkan dengan koma)</label>
+          <input type="text" id="mwZona" class="input" value="Zona Aula, Zona Toilet, Zona Lobi &amp; Kaca, Zona Koridor &amp; Luar">
+        </div>
+        <div class="field">
+          <label class="label">Catatan</label>
+          <input type="text" id="mwCat" class="input" placeholder="Opsional">
+        </div>
+        <label class="check-row" id="mwAutoPinWrap">
+          <input type="checkbox" id="mwAutoPin" checked>
+          <span>Otomatis buatkan 3 PIN baru (Admin, Pengawas, Kru)</span>
+        </label>
+        <div class="modal-foot">
+          <button type="submit" id="mwSubmit" class="btn btn-primary btn-lg">Simpan Wilayah</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: DEVELOPER — HAPUS PERMANEN WILAYAH -->
+  <div id="modalDeleteWilayah" class="modal-backdrop hidden" onclick="backdropClose(event,'modalDeleteWilayah')">
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <h3 class="modal-title c-danger">Hapus Wilayah Permanen</h3>
+        <button type="button" class="modal-close" onclick="closeModal('modalDeleteWilayah')">&times;</button>
+      </div>
+      <form id="formDeleteWilayah" onsubmit="submitDeleteWilayah(event)">
+        <input type="hidden" id="mdwId">
+        <div id="mdwSummary" class="card-soft mb-2 text-muted">Memeriksa data terkait...</div>
+        <div class="field" id="mdwModeWrap">
+          <label class="label">Perlakukan Data Terkait</label>
+          <select id="mdwMode" class="select" onchange="onDeleteWilayahMode()">
+            <option value="abort_if_used">Batalkan jika masih ada data</option>
+            <option value="move">Pindahkan ke wilayah lain</option>
+            <option value="purge">Hapus permanen semua data terkait</option>
+          </select>
+        </div>
+        <div class="field hidden" id="mdwMoveWrap">
+          <label class="label">Pindahkan ke Wilayah</label>
+          <select id="mdwMoveTo" class="select"></select>
+        </div>
+        <div class="field">
+          <label class="label">Ketik ulang <span class="mono" id="mdwCodeHint"></span> untuk konfirmasi</label>
+          <input type="text" id="mdwConfirm" class="input" style="text-transform:uppercase;" required>
+        </div>
+        <div class="modal-foot">
+          <button type="submit" id="mdwSubmit" class="btn btn-danger-solid btn-lg">Hapus Permanen</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: DEVELOPER — TAMBAH / EDIT PIN -->
+  <div id="modalPin" class="modal-backdrop hidden" onclick="backdropClose(event,'modalPin')">
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <h3 class="modal-title" id="mpnTitle">Akses PIN Baru</h3>
+        <button type="button" class="modal-close" onclick="closeModal('modalPin')">&times;</button>
+      </div>
+      <form id="formPin" onsubmit="submitPin(event)">
+        <input type="hidden" id="mpnId">
+        <div class="field">
+          <label class="label">Nama Pemilik (untuk Sapaan)</label>
+          <input type="text" id="mpnNama" class="input" list="personilPinDatalist" placeholder="Misal: Budi (kosongkan jika PIN bersama)">
+        </div>
+        <div class="field">
+          <label class="label">Label Akses</label>
+          <input type="text" id="mpnLabel" class="input" placeholder="Misal: Pengawas JA-01" required>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label class="label">Peran</label>
+            <select id="mpnRole" class="select" onchange="onPinRoleChange()">
+              <option value="KRU">KRU</option>
+              <option value="PENGAWAS">PENGAWAS</option>
+              <option value="ADMIN_WILAYAH">ADMIN_WILAYAH</option>
+              <option value="DEVELOPER">DEVELOPER</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="label">Status</label>
+            <select id="mpnActive" class="select">
+              <option value="1">Aktif</option>
+              <option value="0">Nonaktif</option>
+            </select>
+          </div>
+        </div>
+        <div class="field" id="mpnWilayahWrap">
+          <label class="label">Wilayah Diizinkan</label>
+          <input type="text" id="mpnWilayah" class="input" style="text-transform:uppercase;" placeholder="JA-01 atau JA-01,JW-08 atau ALL" required>
+        </div>
+        <div class="field">
+          <label class="label" id="mpnPinLabel">Kata Sandi / PIN (min. 4 karakter)</label>
+          <input type="text" id="mpnNewPin" class="input" style="text-transform:uppercase;" placeholder="Ketik PIN baru...">
+        </div>
+        <div class="modal-foot">
+          <button type="submit" id="mpnSubmit" class="btn btn-primary btn-lg">Simpan PIN</button>
+          <button type="button" id="mpnDeleteBtn" class="btn btn-danger btn-block hidden" onclick="deletePinFromModal()">Hapus Akses PIN</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: INFO / SALIN PIN BARU -->
+  <div id="modalInfo" class="modal-backdrop hidden" onclick="backdropClose(event,'modalInfo')">
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <h3 class="modal-title" id="minfTitle">Informasi</h3>
+        <button type="button" class="modal-close" onclick="closeModal('modalInfo')">&times;</button>
+      </div>
+      <div id="minfBody"></div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-primary btn-lg" onclick="closeModal('modalInfo')">Tutup</button>
       </div>
     </div>
   </div>
