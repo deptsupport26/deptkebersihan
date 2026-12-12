@@ -1,111 +1,171 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="light">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
-  <title>Panduan Penggunaan — Dept. Kebersihan v4.2</title>
-  <meta name="theme-color" content="#0f766e">
-  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Panduan Lengkap - Dept. Kebersihan</title>
+  <meta name="theme-color" content="#10b981">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🍃</text></svg>">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { darkMode: 'class' }</script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <style>
+    body { -webkit-tap-highlight-color: transparent; }
+    .dark body { background-color: #0f172a; color: #f8fafc; }
+    .dark .bg-white { background-color: #1e293b !important; border-color: #334155 !important; }
+    .dark .text-slate-800 { color: #f8fafc !important; }
+    .dark .text-slate-500 { color: #94a3b8 !important; }
+    .dark .bg-slate-50 { background-color: #0f172a !important; border-color: #334155 !important; }
+    .dark .border-slate-100 { border-color: #334155 !important; }
+  </style>
   <script>
-    (function () {
-      try {
-        var t = localStorage.getItem('theme');
-        if (t === 'dark' || (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-          document.documentElement.classList.add('dark');
-        }
-      } catch (e) {}
-    })();
+    if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+      document.documentElement.classList.add('dark');
+    }
   </script>
-  <link rel="stylesheet" href="css/style.css">
 </head>
-<body style="padding-bottom:32px;">
-  <header class="app-header">
-    <div class="header-inner">
-      <div class="brand">
-        <a href="index.html" class="icon-btn" title="Kembali">
-          <svg class="ico" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased pb-10 selection:bg-emerald-200">
+
+  <header class="sticky top-0 z-40 bg-white/80 backdrop-blur-md shadow-sm border-b border-slate-200 px-4 py-4 dark:bg-[#1e293b]/90 dark:border-slate-700 transition-colors">
+    <div class="max-w-2xl mx-auto flex items-center justify-between">
+      <div class="flex items-center gap-4">
+        <a href="index.html" class="w-10 h-10 flex items-center justify-center shrink-0 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all dark:bg-slate-800 dark:text-slate-300">
+          <i class="fa-solid fa-arrow-left"></i>
         </a>
-        <div class="brand-text">
-          <div class="brand-title">Panduan Penggunaan</div>
-          <div class="brand-sub">Dept. Kebersihan v4.2 &bull; Multi-Wilayah</div>
+        <div class="flex items-center gap-3">
+          <div class="bg-emerald-100 text-emerald-600 p-2 rounded-xl shrink-0"><i class="fa-solid fa-leaf text-lg"></i></div>
+          <div>
+            <h1 class="text-lg font-extrabold text-slate-800 tracking-tight">Panduan</h1>
+            <p class="text-[10px] font-bold text-emerald-600 uppercase tracking-widest">Cara Penggunaan</p>
+          </div>
         </div>
       </div>
-      <button type="button" class="icon-btn" onclick="toggleGuideTheme()" title="Ganti Tema">
-        <svg class="ico" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      <button onclick="toggleDarkMode()" class="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-yellow-400 hover:bg-slate-200 transition-all shrink-0">
+        <i id="themeIcon" class="fa-solid fa-moon"></i>
       </button>
     </div>
   </header>
 
-  <main class="app-main stack">
-    <div class="card">
-      <div class="row-between mb-2">
-        <h2 style="font-size:15px;font-weight:800;">1. Pasang di Layar Utama HP (PWA)</h2>
-        <span class="badge b-ok">Semua Peran</span>
+  <main class="p-4 max-w-2xl mx-auto space-y-5 mt-2">
+
+    <!-- Poin 1: PWA -->
+    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 dark:bg-[#1e293b] dark:border-slate-700 transition-colors">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-xl flex items-center justify-center text-xl shrink-0"><i class="fa-solid fa-mobile-screen"></i></div>
+        <h3 class="font-bold text-slate-800 text-md">1. Jadikan Aplikasi di HP (PWA)</h3>
       </div>
-      <div class="card-soft" style="font-size:12.5px;">
-        <p><strong>Android (Chrome):</strong> Ketuk <strong>Titik Tiga</strong> di pojok kanan atas &rarr; <strong>Tambahkan ke Layar Utama / Instal Aplikasi</strong>.</p>
-        <p class="mt-1"><strong>iPhone (Safari):</strong> Ketuk ikon <strong>Share</strong> di bawah &rarr; <strong>Add to Home Screen</strong> &rarr; <strong>Add</strong>.</p>
+      <p class="text-sm text-slate-500 leading-relaxed mb-3">Sistem ini sangat ringan dan tidak membebani memori HP. Agar mudah dibuka sewaktu-waktu tanpa mengetik alamat web:</p>
+      <div class="bg-slate-50 dark:bg-slate-800/50 p-4 rounded-xl border border-slate-100 dark:border-slate-700">
+        <p class="text-xs font-bold text-slate-700 dark:text-slate-300 mb-1"><i class="fa-brands fa-android text-emerald-500 mr-1"></i> Pengguna Android (Chrome):</p>
+        <p class="text-xs text-slate-500 mb-3">Klik ikon <strong>Titik Tiga</strong> di pojok kanan atas &raquo; pilih <strong>"Tambahkan ke Layar Utama"</strong> (Install App) &raquo; klik Instal.</p>
+        <p class="text-xs font-bold text-slate-700 dark:text-slate-300 mb-1"><i class="fa-brands fa-apple text-slate-400 mr-1"></i> Pengguna iPhone (Safari):</p>
+        <p class="text-xs text-slate-500">Klik ikon <strong>Share</strong> di menu bawah &raquo; pilih <strong>"Add to Home Screen"</strong> &raquo; klik Add di pojok kanan atas.</p>
       </div>
     </div>
 
-    <div class="card">
-      <div class="row-between mb-2">
-        <h2 style="font-size:15px;font-weight:800;">2. Beranda &amp; Multi-Wilayah</h2>
-        <span class="badge b-info">3 Peran Aktif</span>
+    <!-- Poin 2: Tab Akan Dibawa vs Inven Master & Lokasi Box -->
+    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 dark:bg-[#1e293b] dark:border-slate-700 transition-colors">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-12 h-12 bg-teal-100 text-teal-600 rounded-xl flex items-center justify-center text-xl shrink-0"><i class="fa-solid fa-truck-fast"></i></div>
+        <h3 class="font-bold text-slate-800 text-md">2. Tab "Akan Dibawa", Master &amp; Lokasi Box</h3>
       </div>
-      <ul style="margin:4px 0 0 18px;font-size:12.5px;color:var(--text-2);line-height:1.65;">
-        <li>Setelah masuk dengan kata sandi, <strong>Beranda</strong> langsung menyapa nama Anda dan menampilkan <strong>Menu Cepat</strong> sesuai peran dan modul yang dinyalakan untuk wilayah aktif.</li>
-        <li><strong>JA-01</strong> (Semarang Bahasa Jawa) dan <strong>JW-08</strong> (Semarang Bahasa Indonesia) berbagi stok pool <strong>SMG</strong>, sementara personil, tugas, shift, dan progres pekerjaannya terpisah.</li>
-        <li>Akun dengan izin lebih dari satu wilayah dapat berpindah lewat dropdown di bawah header.</li>
+      <ul class="text-sm text-slate-500 list-disc pl-5 space-y-2">
+        <li><strong>Akan Dibawa:</strong> Hanya menampilkan barang yang berstatus <em>YA</em> untuk dibawa ke gedung acara.</li>
+        <li><strong>Inven Master:</strong> Menampilkan seluruh inventaris (baik yang tinggal di gudang maupun yang dibawa ke gedung).</li>
+        <li><strong>Gudang vs Box:</strong> Setiap barang memiliki <em>Gudang Penyimpanan</em> (asal barang, misal BK Kanguru / Solo) dan <em>Lokasi Box</em> (wadah saat acara, misal Box 1). Untuk mengubahnya, klik ikon <strong>Pensil (Edit)</strong> di pojok kanan kartu barang.</li>
       </ul>
     </div>
 
-    <div class="card">
-      <div class="row-between mb-2">
-        <h2 style="font-size:15px;font-weight:800;">3. Panduan Personil (Kru)</h2>
-        <span class="badge b-info">Personil</span>
+    <!-- Poin 3: Geser Pakai / Kembali -->
+    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 dark:bg-[#1e293b] dark:border-slate-700 transition-colors">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-12 h-12 bg-rose-100 text-rose-500 rounded-xl flex items-center justify-center text-xl shrink-0"><i class="fa-solid fa-hand-pointer"></i></div>
+        <h3 class="font-bold text-slate-800 text-md">3. Cara Catat Pakai / Kembali</h3>
       </div>
-      <ul style="margin:4px 0 0 18px;font-size:12.5px;color:var(--text-2);line-height:1.65;">
-        <li><strong>Pakai / Kembali di HP &amp; Tablet:</strong> Geser kartu barang ke <strong>KIRI</strong> untuk <em>Pakai</em>, atau ke <strong>KANAN</strong> untuk <em>Kembali</em>.</li>
-        <li><strong>Pakai / Kembali di Laptop / Komputer:</strong> Klik langsung tombol <strong>&minus; Pakai</strong> atau <strong>+ Kembali</strong> pada kartu barang.</li>
-        <li><strong>Kembalikan Cepat:</strong> Ketuk tombol <strong>Kembali</strong> kecil di samping nama peminjam pada kotak Log Terakhir.</li>
-        <li><strong>Mode Offline:</strong> Transaksi saat sinyal putus otomatis masuk ke <em>antrean offline</em> dan dikirim ulang begitu koneksi kembali.</li>
-        <li><strong>Update Tugas:</strong> Jika modul Tugas aktif, ketuk tombol <strong>0% / 25% / 50% / 75% / 100%</strong> atau tombol <strong>Kendala</strong>.</li>
+      <p class="text-sm text-slate-500 leading-relaxed mb-3">Di tampilan <strong>Daftar Baris (List View)</strong>, pencatatan keluar-masuk alat langsung tersimpan instan tanpa menunggu layar loading:</p>
+      <ul class="text-sm text-slate-500 list-none space-y-3">
+        <li class="flex items-start gap-2">
+          <i class="fa-solid fa-arrow-left mt-1 text-rose-500"></i>
+          <span><strong>Untuk MEMAKAI Barang:</strong><br>Geser (swipe) kotak barang ke arah <strong>KIRI</strong> hingga muncul tulisan <strong>PAKAI</strong>.</span>
+        </li>
+        <li class="flex items-start gap-2">
+          <i class="fa-solid fa-arrow-right mt-1 text-emerald-500"></i>
+          <span><strong>Untuk MENGEMBALIKAN Barang:</strong><br>Geser (swipe) kotak barang ke arah <strong>KANAN</strong> hingga muncul tulisan <strong>KEMBALI</strong>.</span>
+        </li>
+      </ul>
+      <p class="text-xs text-slate-400 mt-4 italic">*Tips: Jika menggunakan laptop/komputer, ganti ke tampilan Kotak (Grid View) untuk langsung menekan tombol Pakai / Kembali.</p>
+    </div>
+
+    <!-- Poin 4: Checklist Lapangan -->
+    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 dark:bg-[#1e293b] dark:border-slate-700 transition-colors">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-12 h-12 bg-purple-100 text-purple-600 rounded-xl flex items-center justify-center text-xl shrink-0"><i class="fa-solid fa-clipboard-check"></i></div>
+        <h3 class="font-bold text-slate-800 text-md">4. Checklist Lapangan (Pra-Hari H)</h3>
+      </div>
+      <p class="text-sm text-slate-500 leading-relaxed">Buka tab <strong>Checklist</strong> di menu navigasi paling bawah untuk mengatur pembagian tugas sebelum acara dimulai. Klik <strong>Set Tugas</strong> untuk memasukkan nama kru, area tugas, dan daftar alatnya. Saat hari H, cukup ketuk ikon lingkaran di sebelah kiri untuk menandai tugas selesai.</p>
+    </div>
+
+    <!-- Poin 5: Sinkronisasi & Pull to Refresh -->
+    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 dark:bg-[#1e293b] dark:border-slate-700 transition-colors">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-12 h-12 bg-sky-100 text-sky-500 rounded-xl flex items-center justify-center text-xl shrink-0"><i class="fa-solid fa-arrow-down-long"></i></div>
+        <h3 class="font-bold text-slate-800 text-md">5. Sinkronisasi Data (Pull-to-Refresh)</h3>
+      </div>
+      <p class="text-sm text-slate-500 leading-relaxed">Aplikasi menampilkan data terakhir secara instan lalu menyinkronkan perubahan secara diam-diam di latar belakang. Jika ingin memaksa pembaruan data terbaru dari kru lain, <strong>tarik layar dari atas ke bawah</strong> hingga muncul indikator <em>"Memuat Ulang..."</em>.</p>
+    </div>
+
+    <!-- Poin 6: Bersihkan Histori -->
+    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 dark:bg-[#1e293b] dark:border-slate-700 transition-colors">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-12 h-12 bg-amber-100 text-amber-500 rounded-xl flex items-center justify-center text-xl shrink-0"><i class="fa-solid fa-eraser"></i></div>
+        <h3 class="font-bold text-slate-800 text-md">6. Menghapus Log Riwayat (Bersihkan)</h3>
+      </div>
+      <p class="text-sm text-slate-500 leading-relaxed">Jika semua alat sudah dikembalikan dan Anda ingin merapikan tampilan kartu barang, klik tombol <strong>"Bersihkan"</strong> di pojok kanan kotak Log Histori. Tindakan ini menghapus riwayat peminjaman barang tersebut sekaligus mereset jumlah sedang dipakai menjadi 0.</p>
+    </div>
+
+    <!-- Poin 7: Laporan PDF -->
+    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 dark:bg-[#1e293b] dark:border-slate-700 transition-colors">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-12 h-12 bg-indigo-100 text-indigo-500 rounded-xl flex items-center justify-center text-xl shrink-0"><i class="fa-solid fa-file-pdf"></i></div>
+        <h3 class="font-bold text-slate-800 text-md">7. Cetak Laporan Evaluasi (PDF)</h3>
+      </div>
+      <p class="text-sm text-slate-500 leading-relaxed">Klik tombol melayang <strong>Ikon PDF (Ungu)</strong> di pojok kanan bawah halaman Gudang. Anda dapat memilih untuk mencetak khusus daftar <strong>Akan Dibawa</strong> saja atau seluruh <strong>Master Inventaris</strong> dalam dua format:</p>
+      <ul class="text-sm text-slate-500 list-decimal pl-5 space-y-1 mt-2">
+        <li><strong>Laporan Stok Akhir:</strong> Rekap total stok, jumlah dipakai, dan sisa stok beserta lokasi gudang/box.</li>
+        <li><strong>Laporan Penggunaan:</strong> Rekam jejak kru peminjam dan waktu pengambilan/pengembalian alat.</li>
       </ul>
     </div>
 
-    <div class="card">
-      <div class="row-between mb-2">
-        <h2 style="font-size:15px;font-weight:800;">4. Panduan Pengawas</h2>
-        <span class="badge b-warn">Pengawas</span>
-      </div>
-      <ul style="margin:4px 0 0 18px;font-size:12.5px;color:var(--text-2);line-height:1.65;">
-        <li><strong>Progress Pekerjaan:</strong> Pantau KPI, progres per zona (ketuk untuk drill-down), perbandingan lintas wilayah (jika diberi izin multi-wilayah), alert kendala, dan beban personil.</li>
-        <li><strong>Atur Shift &amp; Zona:</strong> Tersedia di <em>Panel Pengawas &rarr; Shift &amp; Zona</em> khusus bila Developer mengaktifkan modul <strong>Tugas &amp; Checklist</strong> pada wilayah tersebut.</li>
-        <li><strong>Monitoring &amp; Laporan:</strong> Tindak lanjuti kendala, pantau alat dipinjam, buka <em>Log Penuh</em>, salin <strong>Rekap WhatsApp 1 klik</strong>, atau cetak <strong>Laporan PDF</strong>.</li>
-      </ul>
-    </div>
-
-    <div class="card">
-      <div class="row-between mb-2">
-        <h2 style="font-size:15px;font-weight:800;">5. Panduan Developer</h2>
-        <span class="badge b-purple">Developer</span>
-      </div>
-      <ul style="margin:4px 0 0 18px;font-size:12.5px;color:var(--text-2);line-height:1.65;">
-        <li><strong>Inventaris &amp; Data Personil:</strong> Tambah, edit, hapus barang, <em>Pindah / Pecah Stok Box</em>, serta kelola daftar lengkap personil.</li>
-        <li><strong>Wilayah &amp; Menu Aktif:</strong> Tambah/edit/arsip/hapus permanen wilayah dan centang modul yang dibutuhkan masing-masing wilayah (<em>Gudang, Tugas, Personil, Laporan</em>).</li>
-        <li><strong>Akses Personil:</strong> Atur nama pemilik (untuk sapaan <em>&ldquo;Hai, xxx!&rdquo;</em>), peran (<em>Personil / Pengawas / Developer</em>), multi-select centang wilayah, dan PIN ter-hash SHA-256 + salt.</li>
-        <li><strong>Audit Log &amp; Diagnostik:</strong> Seluruh perubahan data otomatis tercatat di sheet <code>Audit_Log</code>, plus tersedia <em>Maintenance Mode</em>, banner pengumuman, inbox bug, backup JSON, dan reset akhir acara.</li>
-      </ul>
-    </div>
-
-    <a href="index.html" class="btn btn-primary btn-lg">Kembali ke Aplikasi</a>
   </main>
 
+  <div class="px-4 max-w-2xl mx-auto mt-6 mb-4">
+    <a href="index.html" class="flex items-center justify-center gap-2 w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-4 rounded-xl text-sm shadow-lg active:scale-95 transition-all dark:bg-slate-700">
+      <i class="fa-solid fa-house"></i> Kembali ke Beranda
+    </a>
+  </div>
+
   <script>
-    function toggleGuideTheme() {
-      var dark = document.documentElement.classList.toggle('dark');
-      try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch (e) {}
+    document.addEventListener('DOMContentLoaded', () => {
+      const icon = document.getElementById('themeIcon');
+      if (document.documentElement.classList.contains('dark')) {
+        if (icon) icon.className = 'fa-solid fa-sun text-yellow-400';
+      } else {
+        if (icon) icon.className = 'fa-solid fa-moon';
+      }
+    });
+
+    function toggleDarkMode() {
+      const html = document.documentElement;
+      const icon = document.getElementById('themeIcon');
+      if (html.classList.contains('dark')) {
+        html.classList.remove('dark');
+        if (icon) icon.className = 'fa-solid fa-moon';
+        localStorage.setItem('theme', 'light');
+      } else {
+        html.classList.add('dark');
+        if (icon) icon.className = 'fa-solid fa-sun text-yellow-400';
+        localStorage.setItem('theme', 'dark');
+      }
     }
   </script>
 </body>

@@ -1,13 +1,10 @@
 {
   "name": "Departemen Kebersihan",
   "short_name": "Kebersihan",
-  "description": "Inventaris, Personil, Checklist & Progress Multi-Wilayah",
   "start_url": "./index.html",
-  "scope": "./",
   "display": "standalone",
-  "orientation": "portrait-primary",
-  "background_color": "#f6f4ef",
-  "theme_color": "#0f766e",
+  "background_color": "#f8fafc",
+  "theme_color": "#10b981",
   "icons": [
     {
       "src": "icon-192.png",
