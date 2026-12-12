@@ -364,21 +364,27 @@ details.collap[open] > summary .chev { transform: rotate(180deg); }
   background: var(--surface-alt); border: 1px solid var(--border);
   box-shadow: var(--shadow-sm); transition: background-color 0.15s ease;
 }
-.swipe-wrap.swipe-right { background: var(--ok-soft); }
-.swipe-wrap.swipe-left { background: var(--danger-soft); }
+.swipe-wrap.swiping.swipe-right { background: var(--ok-soft); }
+.swipe-wrap.swiping.swipe-left { background: var(--danger-soft); }
 .swipe-bg {
-  position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between;
-  padding: 0 18px; font-size: 12px; font-weight: 800; letter-spacing: 0.04em; pointer-events: none;
+  position: absolute; inset: 0; z-index: 1;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 18px; font-size: 12px; font-weight: 800; letter-spacing: 0.04em;
+  pointer-events: none; opacity: 0; transition: opacity 0.12s ease;
 }
+.swipe-wrap.swiping .swipe-bg { opacity: 1; }
 .swipe-bg-l { color: var(--ok); display: flex; align-items: center; gap: 5px; }
 .swipe-bg-r { color: var(--danger); display: flex; align-items: center; gap: 5px; }
 
 .inv-card {
   position: relative; z-index: 2; background: var(--surface);
   padding: 11px 12px 11px 15px; touch-action: pan-y;
-  cursor: grab; -webkit-user-select: none; user-select: none;
 }
-.inv-card.dragging { cursor: grabbing; }
+@media (hover: hover) and (pointer: fine) {
+  .swipe-bg { display: none !important; }
+  #invSwipeHint { display: none !important; }
+  .desk-actions { display: flex !important; }
+}
 .inv-card-grid {
   position: relative; background: var(--surface); border: 1px solid var(--border);
   border-radius: var(--radius); box-shadow: var(--shadow-sm);
@@ -632,3 +638,47 @@ html.dark .hero-card {
   background: var(--danger); color: #fff; font-size: 10px; font-weight: 800;
   display: inline-flex; align-items: center; justify-content: center;
 }
+
+/* v4.2 Multi-select checkbox list, feature grid & schedule rows */
+.check-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 7px;
+}
+@media (max-width: 390px) { .check-grid { grid-template-columns: 1fr; } }
+.check-box {
+  display: flex; align-items: center; gap: 8px; cursor: pointer;
+  background: var(--surface-alt); border: 1px solid var(--border);
+  border-radius: 9px; padding: 8px 10px; font-size: 12.5px; font-weight: 700;
+  transition: border-color 0.15s, background 0.15s;
+}
+.check-box:hover { border-color: var(--primary); }
+.check-box input { width: 16px; height: 16px; accent-color: var(--primary); flex-shrink: 0; }
+
+.check-list {
+  background: var(--surface-alt); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); max-height: 190px; overflow-y: auto;
+  padding: 4px; display: flex; flex-direction: column; gap: 2px;
+}
+.check-opt {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 7px 9px; border-radius: 7px; cursor: pointer; font-size: 12.5px; font-weight: 600;
+}
+.check-opt:hover { background: var(--surface-hover); }
+.check-opt.all-opt {
+  font-weight: 800; color: var(--primary-text);
+  border-bottom: 1px solid var(--border); border-radius: 7px 7px 0 0; margin-bottom: 2px;
+}
+.check-opt-l { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.check-opt-l input { width: 16px; height: 16px; accent-color: var(--primary); flex-shrink: 0; }
+.check-opt.disabled { opacity: 0.55; }
+
+.sched-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 9px 10px; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface-alt);
+}
+.sched-row + .sched-row { margin-top: 7px; }
+.sched-info { min-width: 0; flex: 1; }
+.sched-name { font-size: 13px; font-weight: 700; word-break: break-word; }
+.sched-add { display: flex; gap: 7px; margin-top: 10px; }
+.sched-add .input { flex: 1; min-width: 0; }
+.icon-btn-xs { width: 28px; height: 28px; border-radius: 7px; font-size: 12px; font-weight: 800; }

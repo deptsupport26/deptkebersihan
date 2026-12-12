@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
-  <title>Panduan Penggunaan — Dept. Kebersihan v4.1</title>
+  <title>Panduan Penggunaan — Dept. Kebersihan v4.2</title>
   <meta name="theme-color" content="#0f766e">
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <script>
@@ -27,7 +27,7 @@
         </a>
         <div class="brand-text">
           <div class="brand-title">Panduan Penggunaan</div>
-          <div class="brand-sub">Dept. Kebersihan v4.1 &bull; Multi-Wilayah</div>
+          <div class="brand-sub">Dept. Kebersihan v4.2 &bull; Multi-Wilayah</div>
         </div>
       </div>
       <button type="button" class="icon-btn" onclick="toggleGuideTheme()" title="Ganti Tema">
@@ -39,13 +39,10 @@
   <main class="app-main stack">
     <div class="card">
       <div class="row-between mb-2">
-        <h2 style="font-size:15px;font-weight:800;">1. Pasang di Layar Utama HP (Ringan &amp; Offline)</h2>
+        <h2 style="font-size:15px;font-weight:800;">1. Pasang di Layar Utama HP (PWA)</h2>
         <span class="badge b-ok">Semua Peran</span>
       </div>
-      <p class="text-muted" style="line-height:1.55;">
-        Versi 4 tidak lagi memakai library berat di awal sehingga ringan di HP lama dan tetap bisa dibuka saat sinyal hilang.
-      </p>
-      <div class="card-soft mt-2" style="font-size:12.5px;">
+      <div class="card-soft" style="font-size:12.5px;">
         <p><strong>Android (Chrome):</strong> Ketuk <strong>Titik Tiga</strong> di pojok kanan atas &rarr; <strong>Tambahkan ke Layar Utama / Instal Aplikasi</strong>.</p>
         <p class="mt-1"><strong>iPhone (Safari):</strong> Ketuk ikon <strong>Share</strong> di bawah &rarr; <strong>Add to Home Screen</strong> &rarr; <strong>Add</strong>.</p>
       </div>
@@ -53,62 +50,53 @@
 
     <div class="card">
       <div class="row-between mb-2">
-        <h2 style="font-size:15px;font-weight:800;">2. Masuk &amp; Mode Multi-Wilayah</h2>
-        <span class="badge b-info">JA-01 &bull; JW-08 &bull; lainnya</span>
+        <h2 style="font-size:15px;font-weight:800;">2. Beranda &amp; Multi-Wilayah</h2>
+        <span class="badge b-info">3 Peran Aktif</span>
       </div>
-      <p class="text-muted" style="font-size:13px;line-height:1.55;">
-        Masukkan kata sandi sesuai peran Anda. Sistem otomatis membuka tampilan menu yang sesuai:
-      </p>
-      <ul style="margin:8px 0 0 18px;font-size:12.5px;color:var(--text-2);line-height:1.6;">
-        <li><strong>JA-01</strong> (Semarang Bahasa Jawa) dan <strong>JW-08</strong> (Semarang Bahasa Indonesia) secara bawaan berbagi stok gudang <strong>SMG</strong>, sementara personil, tugas, dan progres pekerjaannya terpisah.</li>
-        <li>Akun <strong>Pengawas lintas wilayah</strong> dan <strong>Developer</strong> dapat berpindah wilayah melalui pemilih dropdown di bawah header.</li>
+      <ul style="margin:4px 0 0 18px;font-size:12.5px;color:var(--text-2);line-height:1.65;">
+        <li>Setelah masuk dengan kata sandi, <strong>Beranda</strong> langsung menyapa nama Anda dan menampilkan <strong>Menu Cepat</strong> sesuai peran dan modul yang dinyalakan untuk wilayah aktif.</li>
+        <li><strong>JA-01</strong> (Semarang Bahasa Jawa) dan <strong>JW-08</strong> (Semarang Bahasa Indonesia) berbagi stok pool <strong>SMG</strong>, sementara personil, tugas, shift, dan progres pekerjaannya terpisah.</li>
+        <li>Akun dengan izin lebih dari satu wilayah dapat berpindah lewat dropdown di bawah header.</li>
       </ul>
     </div>
 
     <div class="card">
       <div class="row-between mb-2">
-        <h2 style="font-size:15px;font-weight:800;">3. Panduan Kru Lapangan</h2>
-        <span class="badge b-ok">KRU</span>
+        <h2 style="font-size:15px;font-weight:800;">3. Panduan Personil (Kru)</h2>
+        <span class="badge b-info">Personil</span>
       </div>
       <ul style="margin:4px 0 0 18px;font-size:12.5px;color:var(--text-2);line-height:1.65;">
-        <li><strong>Pakai / Kembali Cepat:</strong> Di tampilan daftar (<em>List View</em>), <strong>geser kartu ke KIRI</strong> untuk <em>Pakai</em> dan <strong>ke KANAN</strong> untuk <em>Kembali</em>. Di laptop, gunakan tombol <strong>&minus; / +</strong> langsung pada kartu atau pindah ke tampilan kotak.</li>
-        <li><strong>Kembalikan Cepat:</strong> Ketuk tombol <strong>Kembali</strong> kecil di samping nama peminjam pada kotak Log Histori agar nama dan jumlah langsung terisi otomatis.</li>
-        <li><strong>Sinyal Hilang?</strong> Transaksi pinjam/kembali dan update progres tugas otomatis disimpan ke <strong>antrean offline</strong> lalu dikirim ulang begitu koneksi kembali.</li>
-        <li><strong>Update Tugas:</strong> Buka tab <strong>Tugas</strong>, ketuk tombol persentase <strong>0% / 25% / 50% / 75% / 100%</strong>, atau ketuk <strong>Catatan / Kendala</strong> bila ada hambatan di lapangan.</li>
-        <li><strong>Lapor Bug:</strong> Ketuk ikon serangga merah di pojok kanan atas untuk mengirim laporan langsung ke Panel Developer.</li>
+        <li><strong>Pakai / Kembali di HP &amp; Tablet:</strong> Geser kartu barang ke <strong>KIRI</strong> untuk <em>Pakai</em>, atau ke <strong>KANAN</strong> untuk <em>Kembali</em>.</li>
+        <li><strong>Pakai / Kembali di Laptop / Komputer:</strong> Klik langsung tombol <strong>&minus; Pakai</strong> atau <strong>+ Kembali</strong> pada kartu barang.</li>
+        <li><strong>Kembalikan Cepat:</strong> Ketuk tombol <strong>Kembali</strong> kecil di samping nama peminjam pada kotak Log Terakhir.</li>
+        <li><strong>Mode Offline:</strong> Transaksi saat sinyal putus otomatis masuk ke <em>antrean offline</em> dan dikirim ulang begitu koneksi kembali.</li>
+        <li><strong>Update Tugas:</strong> Jika modul Tugas aktif, ketuk tombol <strong>0% / 25% / 50% / 75% / 100%</strong> atau tombol <strong>Kendala</strong>.</li>
       </ul>
     </div>
 
     <div class="card">
       <div class="row-between mb-2">
-        <h2 style="font-size:15px;font-weight:800;">4. Panduan Pengawas &amp; Admin Wilayah</h2>
-        <span class="badge b-warn">PENGAWAS / ADMIN</span>
+        <h2 style="font-size:15px;font-weight:800;">4. Panduan Pengawas</h2>
+        <span class="badge b-warn">Pengawas</span>
       </div>
       <ul style="margin:4px 0 0 18px;font-size:12.5px;color:var(--text-2);line-height:1.65;">
-        <li><strong>Dashboard Progress:</strong> Menampilkan KPI tugas, progres per wilayah dan per zona/area (ketuk zona untuk langsung membuka daftar tugasnya), alert kendala &amp; stok menipis, serta beban personil.</li>
-        <li><strong>Panel Pengawas:</strong> Tindak lanjuti tugas berstatus <em>KENDALA</em>, pantau pinjaman aktif, cek riwayat penuh di <em>Log Aktivitas</em>, <strong>salin rekap WhatsApp 1 klik</strong>, atau cetak <strong>Laporan PDF</strong> (Stok Akhir, Penggunaan, dan Progress Tugas).</li>
-        <li><strong>Admin Wilayah:</strong> Dapat menambah/edit/hapus barang, memakai fitur <strong>Pindah / Pecah Stok Box</strong> di dalam modal Edit untuk memindahkan sebagian stok ke box lain, serta mengelola daftar <strong>Personil</strong>.</li>
+        <li><strong>Progress Pekerjaan:</strong> Pantau KPI, progres per zona (ketuk untuk drill-down), perbandingan lintas wilayah (jika diberi izin multi-wilayah), alert kendala, dan beban personil.</li>
+        <li><strong>Atur Shift &amp; Zona:</strong> Tersedia di <em>Panel Pengawas &rarr; Shift &amp; Zona</em> khusus bila Developer mengaktifkan modul <strong>Tugas &amp; Checklist</strong> pada wilayah tersebut.</li>
+        <li><strong>Monitoring &amp; Laporan:</strong> Tindak lanjuti kendala, pantau alat dipinjam, buka <em>Log Penuh</em>, salin <strong>Rekap WhatsApp 1 klik</strong>, atau cetak <strong>Laporan PDF</strong>.</li>
       </ul>
     </div>
 
     <div class="card">
       <div class="row-between mb-2">
         <h2 style="font-size:15px;font-weight:800;">5. Panduan Developer</h2>
-        <span class="badge b-purple">DEVELOPER</span>
+        <span class="badge b-purple">Developer</span>
       </div>
       <ul style="margin:4px 0 0 18px;font-size:12.5px;color:var(--text-2);line-height:1.65;">
-        <li><strong>Kelola Wilayah:</strong> Tambah wilayah baru (opsi otomatis buat 3 PIN acak), ubah status (<em>AKTIF / MAINTENANCE / ARSIP</em>), atur <em>Stok Pool</em>, atau hapus permanen dengan konfirmasi ganda.</li>
-        <li><strong>Kelola PIN:</strong> Buat, ganti, atau nonaktifkan PIN per peran &amp; wilayah (disimpan ter-hash SHA-256 + salt di <em>Script Properties</em>) serta putus semua sesi login aktif.</li>
-        <li><strong>Konfig &amp; Banner:</strong> Aktifkan <em>Maintenance Mode</em>, atur pengumuman global/wilayah, privasi nomor WA untuk Kru, dan TTL cache.</li>
-        <li><strong>Diagnostik, Bug &amp; Backup:</strong> Pantau latensi server &amp; pemakaian sel Google Sheets, bersihkan cache server, balas status laporan bug, unduh backup JSON penuh, dan reset data akhir acara.</li>
+        <li><strong>Inventaris &amp; Data Personil:</strong> Tambah, edit, hapus barang, <em>Pindah / Pecah Stok Box</em>, serta kelola daftar lengkap personil.</li>
+        <li><strong>Wilayah &amp; Menu Aktif:</strong> Tambah/edit/arsip/hapus permanen wilayah dan centang modul yang dibutuhkan masing-masing wilayah (<em>Gudang, Tugas, Personil, Laporan</em>).</li>
+        <li><strong>Akses Personil:</strong> Atur nama pemilik (untuk sapaan <em>&ldquo;Hai, xxx!&rdquo;</em>), peran (<em>Personil / Pengawas / Developer</em>), multi-select centang wilayah, dan PIN ter-hash SHA-256 + salt.</li>
+        <li><strong>Audit Log &amp; Diagnostik:</strong> Seluruh perubahan data otomatis tercatat di sheet <code>Audit_Log</code>, plus tersedia <em>Maintenance Mode</em>, banner pengumuman, inbox bug, backup JSON, dan reset akhir acara.</li>
       </ul>
-    </div>
-
-    <div class="card">
-      <h2 style="font-size:15px;font-weight:800;margin-bottom:6px;">6. Sinkronisasi Data</h2>
-      <p class="text-muted" style="font-size:12.5px;line-height:1.55;">
-        Data terakhir muncul instan dari memori HP saat dibuka, lalu diperbarui diam-diam di latar belakang. Untuk memaksa muat ulang terbaru, <strong>tarik layar dari atas ke bawah</strong> atau tekan tombol <strong>Refresh</strong> di header.
-      </p>
     </div>
 
     <a href="index.html" class="btn btn-primary btn-lg">Kembali ke Aplikasi</a>

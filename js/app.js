@@ -1,17 +1,17 @@
 /* ============================================================================
- * DEPARTEMEN KEBERSIHAN — FRONTEND WEB APP v4.1.0
+ * DEPARTEMEN KEBERSIHAN — FRONTEND WEB APP v4.2.0
  * Multi-Wilayah • Offline Queue • Inline SVG • Lazy-Load jsPDF • ES2017 Safe
  * ============================================================================ */
 
 var APP_CONFIG = {
   API_URL: 'PASTE_URL_EXEC_BARU_ANDA_DI_SINI',
-  VERSION: '4.1.0',
+  VERSION: '4.2.0',
   TIMEOUT_MS: 14000,
   JSPDF_URL: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
   AUTOTABLE_URL: 'https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js'
 };
 
-var ROLE_LEVEL = { KRU: 1, PENGAWAS: 2, ADMIN_WILAYAH: 3, DEVELOPER: 4 };
+var ROLE_LEVEL = { KRU: 1, PENGAWAS: 2, DEVELOPER: 4 };
 
 var state = {
   session: null,
@@ -160,6 +160,44 @@ function nowHHMM() {
 function genTxId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 function isApiConfigured() { return APP_CONFIG.API_URL && APP_CONFIG.API_URL.indexOf('PASTE_URL_EXEC') === -1 && APP_CONFIG.API_URL.indexOf('http') === 0; }
 
+function getActiveFeatures(wObj) {
+  var w = wObj || state.wilayahObj;
+  var raw = (w && w.Fitur_Aktif) ? String(w.Fitur_Aktif).trim() : '';
+  if (!raw) return ['gudang', 'tugas', 'personil', 'laporan'];
+  var arr = raw.toLowerCase().split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+  return arr.length ? arr : ['gudang', 'tugas', 'personil', 'laporan'];
+}
+
+function isFeatureOn(feat, wObj) {
+  return getActiveFeatures(wObj).indexOf(feat) !== -1;
+}
+
+function hasAnyPengawasModule() {
+  return isFeatureOn('gudang') || isFeatureOn('tugas') || isFeatureOn('personil') || isFeatureOn('laporan');
+}
+
+function getShifts() {
+  var raw = (state.wilayahObj && state.wilayahObj.Shift_Tersedia) ? String(state.wilayahObj.Shift_Tersedia) : 'Pagi, Siang, Sore, Full Day';
+  var arr = raw.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+  var seen = {}, out = [];
+  arr.forEach(function (s) {
+    var k = s.toLowerCase();
+    if (!seen[k]) { seen[k] = 1; out.push(s); }
+  });
+  return out.length ? out : ['Pagi', 'Siang', 'Sore', 'Full Day'];
+}
+
+function fillShiftSelect(selectId, currentVal) {
+  var sel = document.getElementById(selectId);
+  if (!sel) return;
+  var list = getShifts().slice();
+  if (currentVal && list.indexOf(currentVal) === -1) list.push(currentVal);
+  sel.innerHTML = list.map(function (sh) {
+    return '<option value="' + esc(sh) + '">' + esc(sh) + '</option>';
+  }).join('');
+  sel.value = (currentVal && list.indexOf(currentVal) !== -1) ? currentVal : list[0];
+}
+
 function getZonas() {
   var raw = state.wilayahObj && state.wilayahObj.Zona_Tersedia ? String(state.wilayahObj.Zona_Tersedia) : 'Zona Aula, Zona Toilet, Zona Lobi & Kaca, Zona Koridor & Luar';
   var arr = raw.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
@@ -185,23 +223,36 @@ function getTimeGreeting() {
   return 'Selamat malam';
 }
 
+function getPengawasTabs() {
+  var kendalaCnt = state.tugas.filter(function (t) { return t.Status === 'KENDALA'; }).length;
+  var pinjamCnt = state.inventaris.filter(function (i) { return i.Sedang_Dipakai > 0; }).length;
+  var tabs = [];
+  if (isFeatureOn('tugas')) tabs.push(['kendala', 'Kendala (' + kendalaCnt + ')']);
+  if (isFeatureOn('gudang')) tabs.push(['pinjam', 'Pinjaman (' + pinjamCnt + ')']);
+  if (isFeatureOn('personil')) tabs.push(['personil', 'Personil (' + state.personil.length + ')']);
+  if (isFeatureOn('tugas')) tabs.push(['shift', 'Shift & Zona']);
+  if (isFeatureOn('gudang')) tabs.push(['log', 'Log Penuh']);
+  if (isFeatureOn('laporan')) tabs.push(['laporan', 'Laporan']);
+  return tabs;
+}
+
 function openPengawasTab(tab) {
-  if (!hasRole('PENGAWAS')) return;
-  state.pgwTab = tab;
+  if (!hasRole('PENGAWAS') || !hasAnyPengawasModule()) return;
+  var tabs = getPengawasTabs();
+  var ids = tabs.map(function (x) { return x[0]; });
+  state.pgwTab = ids.indexOf(tab) !== -1 ? tab : (ids[0] || 'kendala');
   switchPage('pengawas');
-  if (tab === 'log') loadLogs(0);
+  if (state.pgwTab === 'log') loadLogs(0);
 }
 
 function roleLabel(r) {
   if (r === 'DEVELOPER') return 'Developer';
-  if (r === 'ADMIN_WILAYAH') return 'Admin Wilayah';
   if (r === 'PENGAWAS') return 'Pengawas';
-  return 'Kru';
+  return 'Personil';
 }
 
 function roleBadgeClass(r) {
   if (r === 'DEVELOPER') return 'b-purple';
-  if (r === 'ADMIN_WILAYAH') return 'b-ok';
   if (r === 'PENGAWAS') return 'b-warn';
   return 'b-info';
 }
@@ -441,6 +492,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
   var saved = safeGetJSON('app_session_v4', null);
   if (saved && saved.token && saved.exp && Date.now() < Number(saved.exp)) {
+    if (saved.role === 'ADMIN_WILAYAH') saved.role = 'PENGAWAS';
     startSession(saved);
   } else {
     showLoginScreen();
@@ -582,8 +634,11 @@ function changeWilayah(newId) {
   try { localStorage.setItem('last_wilayah_v4', newId); } catch (e) {}
   state.invBox = 'SEMUA';
   state.invGudang = 'SEMUA';
+  state.dashShift = 'SEMUA';
   state.tgsZona = 'SEMUA';
+  state.tgsShift = 'SEMUA';
   state.prsZona = 'SEMUA';
+  state.prsShift = 'SEMUA';
   state.logsData = { total: 0, offset: 0, limit: 35, logs: [], aksi: 'SEMUA', loaded: false };
   loadBundle(false, false);
 }
@@ -591,32 +646,15 @@ function changeWilayah(newId) {
 /* ---------- BOTTOM NAV & PAGE ROUTING ---------- */
 function getNavSpec() {
   var r = state.session.role;
-  var kendalaCnt = state.tugas.filter(function (t) { return t.Status === 'KENDALA'; }).length;
+  var kendalaCnt = isFeatureOn('tugas') ? state.tugas.filter(function (t) { return t.Status === 'KENDALA'; }).length : 0;
   var bugCnt = state.devBugs.filter(function (b) { return b.Status === 'BARU'; }).length;
-  if (r === 'DEVELOPER') {
-    return [
-      { id: 'dashboard', label: 'Beranda', icon: 'home', badge: kendalaCnt },
-      { id: 'gudang', label: 'Gudang', icon: 'box' },
-      { id: 'tugas', label: 'Tugas', icon: 'check' },
-      { id: 'pengawas', label: 'Pengawas', icon: 'shield' },
-      { id: 'dev', label: 'Dev Panel', icon: 'wrench', badge: bugCnt }
-    ];
-  }
-  if (r === 'PENGAWAS' || r === 'ADMIN_WILAYAH') {
-    return [
-      { id: 'dashboard', label: 'Beranda', icon: 'home', badge: kendalaCnt },
-      { id: 'gudang', label: 'Gudang', icon: 'box' },
-      { id: 'tugas', label: 'Tugas', icon: 'check' },
-      { id: 'personil', label: 'Personil', icon: 'users' },
-      { id: 'pengawas', label: 'Pengawas', icon: 'shield' }
-    ];
-  }
-  return [
-    { id: 'dashboard', label: 'Beranda', icon: 'home' },
-    { id: 'gudang', label: 'Gudang', icon: 'box' },
-    { id: 'tugas', label: 'Tugas', icon: 'check', badge: kendalaCnt },
-    { id: 'personil', label: 'Personil', icon: 'users' }
-  ];
+  var items = [{ id: 'dashboard', label: 'Beranda', icon: 'home', badge: (r !== 'KRU' ? kendalaCnt : 0) }];
+  if (isFeatureOn('gudang')) items.push({ id: 'gudang', label: 'Gudang', icon: 'box' });
+  if (isFeatureOn('tugas')) items.push({ id: 'tugas', label: 'Tugas', icon: 'check', badge: (r === 'KRU' ? kendalaCnt : 0) });
+  if (r !== 'DEVELOPER' && isFeatureOn('personil')) items.push({ id: 'personil', label: 'Personil', icon: 'users' });
+  if (r !== 'KRU' && hasAnyPengawasModule()) items.push({ id: 'pengawas', label: 'Pengawas', icon: 'shield' });
+  if (r === 'DEVELOPER') items.push({ id: 'dev', label: 'Dev Panel', icon: 'wrench', badge: bugCnt });
+  return items;
 }
 
 function renderBottomNav() {
@@ -629,8 +667,11 @@ function renderBottomNav() {
 }
 
 function switchPage(page) {
-  if (page === 'dev' && state.session.role !== 'DEVELOPER') return;
-  if (page === 'pengawas' && !hasRole('PENGAWAS')) return;
+  if (page === 'dev' && state.session.role !== 'DEVELOPER') page = 'dashboard';
+  if (page === 'pengawas' && (!hasRole('PENGAWAS') || !hasAnyPengawasModule())) page = 'dashboard';
+  if (page === 'gudang' && !isFeatureOn('gudang')) page = 'dashboard';
+  if (page === 'tugas' && !isFeatureOn('tugas')) page = 'dashboard';
+  if (page === 'personil' && !isFeatureOn('personil')) page = 'dashboard';
   state.activePage = page;
   var pages = ['dashboard', 'gudang', 'tugas', 'personil', 'pengawas', 'dev'];
   pages.forEach(function (p) {
@@ -642,7 +683,7 @@ function switchPage(page) {
   window.scrollTo(0, 0);
 
   if (page === 'dashboard' && hasRole('PENGAWAS') && isMultiWilayah() && !state.dashAll) loadDashboardAll();
-  if (page === 'pengawas' && state.pgwTab === 'log' && !state.logsData.loaded) loadLogs(0);
+  if (page === 'pengawas' && state.pgwTab === 'log' && isFeatureOn('gudang') && !state.logsData.loaded) loadLogs(0);
   if (page === 'dev') loadDevTabData(state.devTab);
 }
 
@@ -810,10 +851,68 @@ function drillToZona(zona) {
   switchPage('tugas');
 }
 
+function buildGudangSummaryBlock(bawaCnt, dipinjamList, lowList) {
+  var out = [];
+  out.push('<div class="sec-head" style="margin-bottom:8px;"><div><h3 style="font-size:15px;font-weight:800;">Ringkasan Gudang</h3><div class="sec-sub">Modul tugas sedang dinonaktifkan untuk wilayah ini</div></div>');
+  if (isFeatureOn('laporan') && hasRole('PENGAWAS')) {
+    out.push('<button type="button" class="btn btn-secondary btn-sm" onclick="copyWhatsAppRecap()">' + ico('copy', 'ico-sm') + ' Rekap WA</button>');
+  }
+  out.push('</div>');
+  out.push('<div class="kpi-grid kpi-grid-3">');
+  out.push('<div class="kpi"><div class="kpi-lbl">Dibawa / Master</div><div class="kpi-val c-primary">' + bawaCnt + '/' + state.inventaris.length + '</div></div>');
+  out.push('<div class="kpi"><div class="kpi-lbl">Dipinjam</div><div class="kpi-val ' + (dipinjamList.length ? 'c-warn' : 'c-ok') + '">' + dipinjamList.length + '</div></div>');
+  out.push('<div class="kpi"><div class="kpi-lbl">Menipis / 0</div><div class="kpi-val ' + (lowList.length ? 'c-danger' : 'c-ok') + '">' + lowList.length + '</div></div>');
+  out.push('</div>');
+  if (dipinjamList.length || lowList.length) {
+    out.push('<div class="card mb-2">');
+    if (dipinjamList.length) {
+      out.push('<div class="label c-info">Sedang Dipinjam (' + dipinjamList.length + ')</div><div class="chips mb-2">');
+      dipinjamList.slice(0, 12).forEach(function (i) {
+        out.push('<button type="button" class="badge b-info" onclick="openPinjamModal(\'' + esc(i.ID_Barang) + '\',-1)">' + esc(i.Nama_Barang) + ': ' + fmtNum(i.Sedang_Dipakai) + '</button>');
+      });
+      out.push('</div>');
+    }
+    if (lowList.length) {
+      out.push('<div class="label c-warn">Stok Habis / Menipis (' + lowList.length + ')</div><div class="chips">');
+      lowList.slice(0, 15).forEach(function (i) {
+        out.push('<span class="badge ' + (i.Sisa_Stok <= 0 ? 'b-danger' : 'b-warn') + '">' + esc(i.Nama_Barang) + ': ' + fmtNum(i.Sisa_Stok) + ' ' + esc(i.Satuan) + '</span>');
+      });
+      out.push('</div>');
+    }
+    out.push('</div>');
+  }
+  return out.join('');
+}
+
+function buildMultiWilayahCard() {
+  if (!isMultiWilayah() || !state.dashAll || !Array.isArray(state.dashAll.wilayah_summary)) return '';
+  var out = ['<div class="card mb-2"><div class="row-between mb-2"><h3 style="font-size:14px;font-weight:800;">Perbandingan Semua Wilayah</h3><span class="text-muted">' + state.dashAll.total_unique_items + ' barang unik</span></div>'];
+  state.dashAll.wilayah_summary.forEach(function (w) {
+    var activeTag = w.ID_Wilayah === state.activeWilayah ? ' <span class="badge b-info">Aktif</span>' : '';
+    var stTag = w.Status_Wilayah !== 'AKTIF' ? ' <span class="badge b-muted">' + esc(w.Status_Wilayah) + '</span>' : '';
+    var hasT = w.has_tugas !== false;
+    var kTag = (hasT && w.kendala > 0) ? ' <span class="badge b-danger">' + w.kendala + ' kendala</span>' : '';
+    var offTag = !hasT ? ' <span class="badge b-muted">Tugas nonaktif</span>' : '';
+    var fCls = w.kendala > 0 ? 'danger' : (w.avg_progress >= 100 && w.total_tugas > 0 ? 'ok' : '');
+    out.push('<div class="prog-item clickable" onclick="changeWilayah(\'' + esc(w.ID_Wilayah) + '\')">');
+    out.push('<div class="prog-top"><span>' + esc(w.ID_Wilayah) + ' — ' + esc(w.Nama_Wilayah) + activeTag + stTag + kTag + offTag + '</span><span class="prog-meta">' + (hasT ? (w.avg_progress + '%') : '&mdash;') + '</span></div>');
+    var metaParts = [];
+    if (hasT) metaParts.push('Tugas: ' + w.selesai + '/' + w.total_tugas);
+    if (isFeatureOn('personil', w)) metaParts.push('Personil: ' + w.personil_aktif);
+    if (w.has_gudang !== false) metaParts.push('Barang (' + esc(w.Stok_Pool) + '): ' + w.total_barang + ' (dipinjam ' + w.dipinjam + ')');
+    out.push('<div class="text-muted" style="margin-bottom:5px;font-size:11px;">' + metaParts.join(' &bull; ') + '</div>');
+    if (hasT) out.push('<div class="prog-track"><div class="prog-fill ' + fCls + '" style="width:' + w.avg_progress + '%"></div></div>');
+    out.push('</div>');
+  });
+  out.push('</div>');
+  return out.join('');
+}
+
 function renderDashboard() {
   var el = document.getElementById('pageDashboard');
   var isPgw = hasRole('PENGAWAS');
   var isDev = state.session && state.session.role === 'DEVELOPER';
+  var fGud = isFeatureOn('gudang'), fTgs = isFeatureOn('tugas'), fPrs = isFeatureOn('personil'), fLap = isFeatureOn('laporan');
   var displayName = getUserDisplayName();
   var aksesLabel = (state.session && state.session.nama && state.session.label && state.session.nama !== state.session.label)
     ? esc(state.session.label) + ' &bull; '
@@ -834,26 +933,37 @@ function renderDashboard() {
   });
   var bugBaru = state.devBugs.filter(function (b) { return b.Status === 'BARU'; }).length;
 
-  var out = [];
+  var heroStats = [];
+  if (fGud) heroStats.push(bawaCnt + ' barang dibawa' + (dipinjamList.length ? ' (' + dipinjamList.length + ' dipinjam)' : ''));
+  if (fTgs) heroStats.push(allDone + '/' + state.tugas.length + ' tugas selesai');
+  if (!heroStats.length && fPrs) heroStats.push(activePrs.length + ' personil aktif');
 
-  // 1. Hero Greeting Card ("Hai, xxx")
+  var out = [];
   out.push('<div class="hero-card">');
   out.push('<div class="hero-top"><span class="hero-pill">' + esc(getTimeGreeting()) + '</span><span class="hero-pill">' + esc(roleLabel(state.session.role)) + '</span></div>');
   out.push('<h2 class="hero-title">Hai, ' + esc(displayName) + '!</h2>');
-  out.push('<p class="hero-sub">' + aksesLabel + esc(wilText) + '<br>' + bawaCnt + ' barang dibawa &bull; ' + allDone + '/' + state.tugas.length + ' tugas selesai</p>');
+  out.push('<p class="hero-sub">' + aksesLabel + esc(wilText) + (heroStats.length ? '<br>' + heroStats.join(' &bull; ') : '') + '</p>');
   out.push('</div>');
 
-  // 2. Quick Access Buttons to Every Section (adaptive by role)
+  // Menu Cepat adaptif sesuai fitur wilayah & peran
   var tiles = [];
-  tiles.push('<button type="button" class="nav-tile" onclick="switchPage(\'gudang\')"><span class="tile-ico b-ok">' + ico('box') + '</span><span class="tile-title">Gudang</span><span class="tile-sub">' + bawaCnt + ' dibawa' + (dipinjamList.length ? ' &bull; ' + dipinjamList.length + ' dipinjam' : ' &bull; ' + state.inventaris.length + ' master') + '</span></button>');
-  tiles.push('<button type="button" class="nav-tile" onclick="switchPage(\'tugas\')">' + (kendalaList.length ? '<span class="tile-badge">' + kendalaList.length + '</span>' : '') + '<span class="tile-ico b-info">' + ico('check') + '</span><span class="tile-title">Tugas</span><span class="tile-sub">' + allDone + '/' + state.tugas.length + ' selesai</span></button>');
-  tiles.push('<button type="button" class="nav-tile" onclick="switchPage(\'personil\')"><span class="tile-ico b-purple">' + ico('users') + '</span><span class="tile-title">Personil</span><span class="tile-sub">' + activePrs.length + ' orang aktif</span></button>');
-  if (isPgw) {
-    tiles.push('<button type="button" class="nav-tile" onclick="openPengawasTab(\'kendala\')">' + (kendalaList.length ? '<span class="tile-badge">' + kendalaList.length + '</span>' : '') + '<span class="tile-ico b-warn">' + ico('shield') + '</span><span class="tile-title">Pengawas</span><span class="tile-sub">' + kendalaList.length + ' kendala &bull; ' + dipinjamList.length + ' pinjam</span></button>');
+  if (fGud) tiles.push('<button type="button" class="nav-tile" onclick="switchPage(\'gudang\')"><span class="tile-ico b-ok">' + ico('box') + '</span><span class="tile-title">Gudang</span><span class="tile-sub">' + bawaCnt + ' dibawa' + (dipinjamList.length ? ' &bull; ' + dipinjamList.length + ' dipinjam' : ' &bull; ' + state.inventaris.length + ' master') + '</span></button>');
+  if (fTgs) tiles.push('<button type="button" class="nav-tile" onclick="switchPage(\'tugas\')">' + (kendalaList.length ? '<span class="tile-badge">' + kendalaList.length + '</span>' : '') + '<span class="tile-ico b-info">' + ico('check') + '</span><span class="tile-title">Tugas</span><span class="tile-sub">' + allDone + '/' + state.tugas.length + ' selesai</span></button>');
+  if (fPrs) tiles.push('<button type="button" class="nav-tile" onclick="switchPage(\'personil\')"><span class="tile-ico b-purple">' + ico('users') + '</span><span class="tile-title">Personil</span><span class="tile-sub">' + activePrs.length + ' orang aktif</span></button>');
+  if (isPgw && hasAnyPengawasModule()) {
+    var pgwSub = [];
+    if (fTgs) pgwSub.push(kendalaList.length + ' kendala');
+    if (fGud) pgwSub.push(dipinjamList.length + ' pinjam');
+    tiles.push('<button type="button" class="nav-tile" onclick="openPengawasTab(\'' + (fTgs ? 'kendala' : 'pinjam') + '\')">' + (fTgs && kendalaList.length ? '<span class="tile-badge">' + kendalaList.length + '</span>' : '') + '<span class="tile-ico b-warn">' + ico('shield') + '</span><span class="tile-title">Pengawas</span><span class="tile-sub">' + (pgwSub.join(' &bull; ') || 'Monitoring wilayah') + '</span></button>');
+  }
+  if (isPgw && fTgs) {
+    tiles.push('<button type="button" class="nav-tile" onclick="openPengawasTab(\'shift\')"><span class="tile-ico b-ok">' + ico('list') + '</span><span class="tile-title">Atur Shift</span><span class="tile-sub">' + getShifts().length + ' shift &bull; ' + getZonas().length + ' zona</span></button>');
+  }
+  if (isPgw && fLap) {
     tiles.push('<button type="button" class="nav-tile" onclick="openPengawasTab(\'laporan\')"><span class="tile-ico b-info">' + ico('file') + '</span><span class="tile-title">Laporan &amp; WA</span><span class="tile-sub">PDF &amp; rekap cepat</span></button>');
   }
   if (isDev) {
-    tiles.push('<button type="button" class="nav-tile" onclick="switchPage(\'dev\')">' + (bugBaru ? '<span class="tile-badge">' + bugBaru + '</span>' : '') + '<span class="tile-ico b-purple">' + ico('wrench') + '</span><span class="tile-title">Dev Panel</span><span class="tile-sub">' + state.wilayahList.length + ' wilayah &amp; PIN</span></button>');
+    tiles.push('<button type="button" class="nav-tile" onclick="switchPage(\'dev\')">' + (bugBaru ? '<span class="tile-badge">' + bugBaru + '</span>' : '') + '<span class="tile-ico b-purple">' + ico('wrench') + '</span><span class="tile-title">Dev Panel</span><span class="tile-sub">' + state.wilayahList.length + ' wilayah &amp; akses</span></button>');
   }
   tiles.push('<button type="button" class="nav-tile" onclick="openBugModal()"><span class="tile-ico b-danger">' + ico('bug') + '</span><span class="tile-title">Lapor Bug</span><span class="tile-sub">Kirim ke Developer</span></button>');
   tiles.push('<a href="panduan.html" class="nav-tile"><span class="tile-ico b-muted">' + ico('help') + '</span><span class="tile-title">Panduan</span><span class="tile-sub">Cara penggunaan</span></a>');
@@ -861,11 +971,21 @@ function renderDashboard() {
   out.push('<div class="quick-sec-lbl">Menu Cepat</div>');
   out.push('<div class="nav-grid' + (tiles.length >= 7 ? ' cols-4' : '') + '">' + tiles.join('') + '</div>');
 
-  // 3a. Compact view for KRU
+  // Jika modul Tugas dimatikan untuk wilayah aktif
+  if (!fTgs) {
+    if (fGud) out.push(buildGudangSummaryBlock(bawaCnt, dipinjamList, lowList));
+    if (isPgw) out.push(buildMultiWilayahCard());
+    el.innerHTML = out.join('');
+    return;
+  }
+
+  // Tampilan ringkas untuk Personil (KRU)
   if (!isPgw) {
-    out.push('<div class="kpi-grid kpi-grid-3">');
-    out.push('<div class="kpi"><div class="kpi-lbl">Barang Dibawa</div><div class="kpi-val c-primary">' + bawaCnt + '</div></div>');
-    out.push('<div class="kpi"><div class="kpi-lbl">Dipinjam</div><div class="kpi-val ' + (dipinjamList.length ? 'c-warn' : 'c-ok') + '">' + dipinjamList.length + '</div></div>');
+    out.push('<div class="kpi-grid' + (fGud ? ' kpi-grid-3' : '') + '">');
+    if (fGud) {
+      out.push('<div class="kpi"><div class="kpi-lbl">Barang Dibawa</div><div class="kpi-val c-primary">' + bawaCnt + '</div></div>');
+      out.push('<div class="kpi"><div class="kpi-lbl">Dipinjam</div><div class="kpi-val ' + (dipinjamList.length ? 'c-warn' : 'c-ok') + '">' + dipinjamList.length + '</div></div>');
+    }
     out.push('<div class="kpi"><div class="kpi-lbl">Tugas Selesai</div><div class="kpi-val c-ok">' + allDone + '/' + state.tugas.length + '</div></div>');
     out.push('</div>');
 
@@ -885,7 +1005,9 @@ function renderDashboard() {
     return;
   }
 
-  // 3b. Full Progress Dashboard for PENGAWAS, ADMIN_WILAYAH, DEVELOPER
+  // Dashboard Progress lengkap (PENGAWAS & DEVELOPER)
+  var availShifts = getShifts();
+  if (state.dashShift !== 'SEMUA' && availShifts.indexOf(state.dashShift) === -1) state.dashShift = 'SEMUA';
   var tgsAll = state.tugas.filter(function (t) {
     return state.dashShift === 'SEMUA' || t.Shift_Waktu === state.dashShift;
   });
@@ -906,30 +1028,30 @@ function renderDashboard() {
     zonaMap[z].sum += Number(t.Progress_Persen || 0);
   });
   var avgPct = total ? Math.round(sumPct / total) : 0;
-  var alertCount = kendalaList.length + lowList.length + dipinjamList.length;
+  var alertCount = kendalaList.length + (fGud ? (lowList.length + dipinjamList.length) : 0);
 
-  out.push('<div class="sec-head" style="margin-bottom:8px;"><div><h3 style="font-size:15px;font-weight:800;">Progress Pekerjaan</h3></div>');
-  out.push('<div class="btn-row"><button type="button" class="btn btn-secondary btn-sm" onclick="copyWhatsAppRecap()">' + ico('copy', 'ico-sm') + ' Rekap WA</button>');
+  out.push('<div class="sec-head" style="margin-bottom:8px;"><div><h3 style="font-size:15px;font-weight:800;">Progress Pekerjaan</h3></div><div class="btn-row">');
+  if (fLap) out.push('<button type="button" class="btn btn-secondary btn-sm" onclick="copyWhatsAppRecap()">' + ico('copy', 'ico-sm') + ' Rekap WA</button>');
   out.push('<button type="button" class="btn btn-primary btn-sm" onclick="openTugasModal()">' + ico('plus', 'ico-sm') + ' Tugas</button></div></div>');
 
-  var shifts = ['SEMUA', 'Pagi', 'Siang', 'Sore', 'Full Day'];
+  var shifts = ['SEMUA'].concat(availShifts);
   out.push('<div class="chips mb-2">' + shifts.map(function (s) {
-    return '<button type="button" class="chip' + (state.dashShift === s ? ' active' : '') + '" onclick="setDashShift(\'' + esc(s) + '\')">' + (s === 'SEMUA' ? 'Semua Shift' : 'Shift ' + esc(s)) + '</button>';
+    return '<button type="button" class="chip' + (state.dashShift === s ? ' active' : '') + '" onclick="setDashShift(\'' + escJs(s) + '\')">' + (s === 'SEMUA' ? 'Semua Shift' : esc(s)) + '</button>';
   }).join('') + '</div>');
 
   out.push('<div class="kpi-grid kpi-grid-4">');
   out.push('<div class="kpi"><div class="kpi-lbl">Rata-rata Progress</div><div class="kpi-val c-primary">' + avgPct + '%</div><div class="kpi-sub">' + selesai + ' / ' + total + ' selesai</div></div>');
   out.push('<div class="kpi"><div class="kpi-lbl">Sedang Berjalan</div><div class="kpi-val c-info">' + berjalan + '</div><div class="kpi-sub">Belum: ' + Math.max(0, total - selesai - berjalan - kendala) + '</div></div>');
   out.push('<div class="kpi"><div class="kpi-lbl">Tugas Kendala</div><div class="kpi-val ' + (kendala > 0 ? 'c-danger' : 'c-ok') + '">' + kendala + '</div><div class="kpi-sub">' + (kendala > 0 ? 'Perlu perhatian' : 'Semua lancar') + '</div></div>');
-  out.push('<div class="kpi"><div class="kpi-lbl">Alat Dipinjam</div><div class="kpi-val ' + (dipinjamList.length > 0 ? 'c-warn' : 'c-ok') + '">' + dipinjamList.length + '</div><div class="kpi-sub">Stok tipis: ' + lowList.length + '</div></div>');
+  if (fGud) out.push('<div class="kpi"><div class="kpi-lbl">Alat Dipinjam</div><div class="kpi-val ' + (dipinjamList.length > 0 ? 'c-warn' : 'c-ok') + '">' + dipinjamList.length + '</div><div class="kpi-sub">Stok tipis: ' + lowList.length + '</div></div>');
+  else out.push('<div class="kpi"><div class="kpi-lbl">Personil Aktif</div><div class="kpi-val c-purple">' + activePrs.length + '</div><div class="kpi-sub">Terdaftar</div></div>');
   out.push('</div>');
 
   out.push('<div class="card mb-2"><div class="row-between mb-2"><h3 style="font-size:14px;font-weight:800;">Progress per Zona / Area</h3><span class="text-muted">Ketuk untuk lihat tugas</span></div>');
-  var zKeys = Object.keys(zonaMap);
   if (!total) {
     out.push('<p class="text-muted">Belum ada tugas pada filter ini. Tambahkan tugas lewat tombol <strong>+ Tugas</strong>.</p>');
   } else {
-    zKeys.forEach(function (z) {
+    Object.keys(zonaMap).forEach(function (z) {
       var info = zonaMap[z];
       if (!info.total) return;
       var pct = Math.round(info.sum / info.total);
@@ -942,25 +1064,11 @@ function renderDashboard() {
   }
   out.push('</div>');
 
-  if (isMultiWilayah() && state.dashAll && Array.isArray(state.dashAll.wilayah_summary)) {
-    out.push('<div class="card mb-2"><div class="row-between mb-2"><h3 style="font-size:14px;font-weight:800;">Perbandingan Semua Wilayah</h3><span class="text-muted">' + state.dashAll.total_unique_items + ' barang unik</span></div>');
-    state.dashAll.wilayah_summary.forEach(function (w) {
-      var activeTag = w.ID_Wilayah === state.activeWilayah ? ' <span class="badge b-info">Aktif</span>' : '';
-      var stTag = w.Status_Wilayah !== 'AKTIF' ? ' <span class="badge b-muted">' + esc(w.Status_Wilayah) + '</span>' : '';
-      var kTag = w.kendala > 0 ? ' <span class="badge b-danger">' + w.kendala + ' kendala</span>' : '';
-      var fCls = w.kendala > 0 ? 'danger' : (w.avg_progress >= 100 && w.total_tugas > 0 ? 'ok' : '');
-      out.push('<div class="prog-item clickable" onclick="changeWilayah(\'' + esc(w.ID_Wilayah) + '\')">');
-      out.push('<div class="prog-top"><span>' + esc(w.ID_Wilayah) + ' — ' + esc(w.Nama_Wilayah) + activeTag + stTag + kTag + '</span><span class="prog-meta">' + w.avg_progress + '%</span></div>');
-      out.push('<div class="text-muted" style="margin-bottom:5px;font-size:11px;">Tugas: ' + w.selesai + '/' + w.total_tugas + ' &bull; Personil: ' + w.personil_aktif + ' &bull; Barang (' + esc(w.Stok_Pool) + '): ' + w.total_barang + ' (dipinjam ' + w.dipinjam + ')</div>');
-      out.push('<div class="prog-track"><div class="prog-fill ' + fCls + '" style="width:' + w.avg_progress + '%"></div></div>');
-      out.push('</div>');
-    });
-    out.push('</div>');
-  }
+  out.push(buildMultiWilayahCard());
 
-  out.push('<details class="collap"' + (kendalaList.length > 0 || dipinjamList.length > 0 ? ' open' : '') + '><summary><span>Alert Prioritas <span class="badge ' + (kendalaList.length ? 'b-danger' : 'b-warn') + '">' + alertCount + '</span></span>' + ico('chev', 'ico-sm chev') + '</summary><div class="collap-body">');
+  out.push('<details class="collap"' + (kendalaList.length > 0 || (fGud && dipinjamList.length > 0) ? ' open' : '') + '><summary><span>Alert Prioritas <span class="badge ' + (kendalaList.length ? 'b-danger' : 'b-warn') + '">' + alertCount + '</span></span>' + ico('chev', 'ico-sm chev') + '</summary><div class="collap-body">');
   if (!alertCount) {
-    out.push('<p class="text-muted">Tidak ada kendala, pinjaman aktif, maupun stok menipis.</p>');
+    out.push('<p class="text-muted">Tidak ada kendala' + (fGud ? ', pinjaman aktif, maupun stok menipis.' : ' aktif.') + '</p>');
   } else {
     if (kendalaList.length) {
       out.push('<div class="label c-danger">Tugas Kendala (' + kendalaList.length + ')</div>');
@@ -968,7 +1076,7 @@ function renderDashboard() {
         out.push('<div class="card-soft mb-2 row-between"><div><div style="font-weight:700;font-size:13px;">' + esc(t.Area_Tugas) + '</div><div class="text-muted">' + esc(t.Nama_Kru) + ' &bull; ' + esc(t.Catatan_Lapangan || 'Tanpa catatan') + '</div></div><button type="button" class="btn btn-sm btn-ok" onclick="openTugasNoteModal(\'' + esc(t.ID_Tugas) + '\')">Tindak</button></div>');
       });
     }
-    if (lowList.length) {
+    if (fGud && lowList.length) {
       out.push('<div class="label c-warn mt-2">Stok Habis / Menipis (' + lowList.length + ')</div><div class="chips mb-2">');
       lowList.slice(0, 15).forEach(function (i) {
         out.push('<span class="badge ' + (i.Sisa_Stok <= 0 ? 'b-danger' : 'b-warn') + '">' + esc(i.Nama_Barang) + ': ' + fmtNum(i.Sisa_Stok) + ' ' + esc(i.Satuan) + '</span>');
@@ -976,7 +1084,7 @@ function renderDashboard() {
       if (lowList.length > 15) out.push('<span class="badge b-muted">+' + (lowList.length - 15) + ' lainnya</span>');
       out.push('</div>');
     }
-    if (dipinjamList.length) {
+    if (fGud && dipinjamList.length) {
       out.push('<div class="label c-info mt-2">Barang Sedang Dipinjam (' + dipinjamList.length + ')</div><div class="chips">');
       dipinjamList.slice(0, 12).forEach(function (i) {
         out.push('<button type="button" class="badge b-info" onclick="openPinjamModal(\'' + esc(i.ID_Barang) + '\',-1)">' + esc(i.Nama_Barang) + ': ' + fmtNum(i.Sedang_Dipakai) + '</button>');
@@ -986,20 +1094,22 @@ function renderDashboard() {
   }
   out.push('</div></details>');
 
-  out.push('<details class="collap"><summary><span>Beban Personil Aktif <span class="badge b-muted">' + activePrs.length + '</span></span>' + ico('chev', 'ico-sm chev') + '</summary><div class="collap-body">');
-  if (!activePrs.length) {
-    out.push('<p class="text-muted">Belum ada personil terdaftar di ' + esc(state.activeWilayah) + '.</p>');
-  } else {
-    activePrs.forEach(function (p) {
-      var mine = state.tugas.filter(function (t) {
-        return t.ID_Personil === p.ID_Personil || t.Nama_Kru.toLowerCase() === p.Nama_Panggilan.toLowerCase() || t.Nama_Kru.toLowerCase() === p.Nama_Lengkap.toLowerCase();
+  if (fPrs) {
+    out.push('<details class="collap"><summary><span>Beban Personil Aktif <span class="badge b-muted">' + activePrs.length + '</span></span>' + ico('chev', 'ico-sm chev') + '</summary><div class="collap-body">');
+    if (!activePrs.length) {
+      out.push('<p class="text-muted">Belum ada personil terdaftar di ' + esc(state.activeWilayah) + '.</p>');
+    } else {
+      activePrs.forEach(function (p) {
+        var mine = state.tugas.filter(function (t) {
+          return t.ID_Personil === p.ID_Personil || t.Nama_Kru.toLowerCase() === p.Nama_Panggilan.toLowerCase() || t.Nama_Kru.toLowerCase() === p.Nama_Lengkap.toLowerCase();
+        });
+        var dn = mine.filter(function (t) { return t.Status === 'SELESAI'; }).length;
+        var pct = mine.length ? Math.round((dn / mine.length) * 100) : 0;
+        out.push('<div class="prog-item"><div class="prog-top"><span>' + esc(p.Nama_Lengkap) + ' <span class="badge b-muted">' + esc(p.Shift) + '</span></span><span class="prog-meta">' + dn + '/' + mine.length + ' tugas</span></div><div class="prog-track"><div class="prog-fill ' + (pct === 100 && mine.length ? 'ok' : '') + '" style="width:' + pct + '%"></div></div></div>');
       });
-      var dn = mine.filter(function (t) { return t.Status === 'SELESAI'; }).length;
-      var pct = mine.length ? Math.round((dn / mine.length) * 100) : 0;
-      out.push('<div class="prog-item"><div class="prog-top"><span>' + esc(p.Nama_Lengkap) + ' <span class="badge b-muted">' + esc(p.Shift) + '</span></span><span class="prog-meta">' + dn + '/' + mine.length + ' tugas</span></div><div class="prog-track"><div class="prog-fill ' + (pct === 100 && mine.length ? 'ok' : '') + '" style="width:' + pct + '%"></div></div></div>');
-    });
+    }
+    out.push('</div></details>');
   }
-  out.push('</div></details>');
 
   el.innerHTML = out.join('');
 }
@@ -1078,10 +1188,10 @@ function renderGudang() {
 
   var actEl = document.getElementById('invTopActions');
   var actHtml = [];
-  if (hasRole('PENGAWAS')) {
+  if (hasRole('PENGAWAS') && isFeatureOn('laporan')) {
     actHtml.push('<button type="button" class="btn btn-secondary btn-sm" onclick="generatePDF(\'stok\')">' + ico('file', 'ico-sm') + ' PDF</button>');
   }
-  if (hasRole('ADMIN_WILAYAH')) {
+  if (hasRole('DEVELOPER')) {
     actHtml.push('<button type="button" class="btn btn-primary btn-sm" onclick="openItemModal()">' + ico('plus', 'ico-sm') + ' Barang</button>');
   }
   actEl.innerHTML = actHtml.join('');
@@ -1137,7 +1247,7 @@ function renderGudang() {
     return;
   }
 
-  var canEdit = hasRole('ADMIN_WILAYAH');
+  var canEdit = hasRole('DEVELOPER');
   var canClear = hasRole('PENGAWAS');
   var parts = ['<div class="' + (state.invView === 'grid' ? 'inv-grid' : 'inv-list') + '">'];
 
@@ -1195,136 +1305,76 @@ function setupSwipeDelegation() {
   var cont = document.getElementById('invContainer');
   if (!cont) return;
   var card = null, wrap = null, sx = 0, sy = 0, locked = 0, lastDx = 0;
-  var activeType = '';
-  var lastTouchTime = 0, suppressClickUntil = 0;
 
-  function startDrag(targetEl, x, y, type) {
-    if (state.invView !== 'list' || !targetEl) return false;
-    if (targetEl.nodeType === 3) targetEl = targetEl.parentNode;
-    if (targetEl.closest && targetEl.closest('button,a,input,select')) return false;
-    var c = targetEl.closest ? targetEl.closest('.inv-card') : null;
-    if (!c) return false;
-    card = c;
-    wrap = c.parentNode;
-    sx = x;
-    sy = y;
-    locked = 0;
-    lastDx = 0;
-    activeType = type;
-    card.style.transition = 'none';
-    return true;
-  }
-
-  function moveDrag(x, y, ev) {
-    if (!card) return;
-    var dx = x - sx;
-    var dy = y - sy;
-    if (locked === 0) {
-      if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.35) {
-        locked = 1;
-        card.classList.add('dragging');
-        if (activeType === 'mouse' && window.getSelection) {
-          try { window.getSelection().removeAllRanges(); } catch (err) {}
-        }
-      } else if (Math.abs(dy) > 12) {
-        locked = -1;
-      }
-    }
-    if (locked === 1) {
-      if (activeType === 'mouse' && ev) ev.preventDefault();
-      lastDx = Math.max(-140, Math.min(140, dx));
-      card.style.transform = 'translateX(' + lastDx + 'px)';
-      if (wrap) {
-        if (lastDx > 20) wrap.classList.add('swipe-right'); else wrap.classList.remove('swipe-right');
-        if (lastDx < -20) wrap.classList.add('swipe-left'); else wrap.classList.remove('swipe-left');
-      }
-    }
-  }
-
-  function endDrag(cancel) {
-    if (!card) return;
-    var target = card;
-    var targetWrap = wrap;
-    var dx = lastDx;
-    var wasH = !cancel && locked === 1;
-    card = null;
-    wrap = null;
-    activeType = '';
-    target.classList.remove('dragging');
-    if (wasH) suppressClickUntil = Date.now() + 260;
-
-    function resetCard() {
-      target.style.transition = 'transform 0.25s ease-out';
-      target.style.transform = 'translateX(0)';
-      if (targetWrap) {
-        targetWrap.classList.remove('swipe-right');
-        targetWrap.classList.remove('swipe-left');
-      }
-    }
-
-    if (wasH && dx > 80) {
-      target.style.transition = 'transform 0.14s ease-out';
-      target.style.transform = 'translateX(120px)';
-      setTimeout(function () {
-        resetCard();
-        openPinjamModal(target.getAttribute('data-id'), -1);
-      }, 150);
-    } else if (wasH && dx < -80) {
-      target.style.transition = 'transform 0.14s ease-out';
-      target.style.transform = 'translateX(-120px)';
-      setTimeout(function () {
-        resetCard();
-        openPinjamModal(target.getAttribute('data-id'), 1);
-      }, 150);
-    } else {
-      resetCard();
+  function resetCard(target, targetWrap) {
+    target.style.transition = 'transform 0.22s ease-out';
+    target.style.transform = 'translateX(0)';
+    if (targetWrap) {
+      targetWrap.classList.remove('swiping');
+      targetWrap.classList.remove('swipe-right');
+      targetWrap.classList.remove('swipe-left');
     }
   }
 
   cont.addEventListener('touchstart', function (e) {
-    lastTouchTime = Date.now();
-    if (e.touches.length !== 1) return;
-    startDrag(e.target, e.touches[0].clientX, e.touches[0].clientY, 'touch');
+    if (state.invView !== 'list' || e.touches.length !== 1) return;
+    var t = e.target && e.target.nodeType === 3 ? e.target.parentNode : e.target;
+    if (!t || (t.closest && t.closest('button,a,input,select'))) return;
+    card = t.closest ? t.closest('.inv-card') : null;
+    if (!card) return;
+    wrap = card.parentNode;
+    sx = e.touches[0].clientX;
+    sy = e.touches[0].clientY;
+    locked = 0;
+    lastDx = 0;
+    card.style.transition = 'none';
   }, { passive: true });
 
   cont.addEventListener('touchmove', function (e) {
-    if (activeType !== 'touch' || e.touches.length !== 1) return;
-    moveDrag(e.touches[0].clientX, e.touches[0].clientY, e);
+    if (!card || e.touches.length !== 1) return;
+    var dx = e.touches[0].clientX - sx;
+    var dy = e.touches[0].clientY - sy;
+    if (locked === 0) {
+      if (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.4) locked = 1;
+      else if (Math.abs(dy) > 12) locked = -1;
+    }
+    if (locked === 1) {
+      lastDx = Math.max(-135, Math.min(135, dx));
+      card.style.transform = 'translateX(' + lastDx + 'px)';
+      if (wrap) {
+        wrap.classList.add('swiping');
+        if (lastDx > 20) wrap.classList.add('swipe-right'); else wrap.classList.remove('swipe-right');
+        if (lastDx < -20) wrap.classList.add('swipe-left'); else wrap.classList.remove('swipe-left');
+      }
+    }
   }, { passive: true });
 
   cont.addEventListener('touchend', function () {
-    lastTouchTime = Date.now();
-    if (activeType === 'touch') endDrag(false);
+    if (!card) return;
+    var target = card, targetWrap = wrap, dx = lastDx, wasH = locked === 1;
+    card = null; wrap = null;
+    if (wasH && dx > 78) {
+      target.style.transition = 'transform 0.14s ease-out';
+      target.style.transform = 'translateX(120px)';
+      setTimeout(function () {
+        resetCard(target, targetWrap);
+        openPinjamModal(target.getAttribute('data-id'), -1);
+      }, 150);
+    } else if (wasH && dx < -78) {
+      target.style.transition = 'transform 0.14s ease-out';
+      target.style.transform = 'translateX(-120px)';
+      setTimeout(function () {
+        resetCard(target, targetWrap);
+        openPinjamModal(target.getAttribute('data-id'), 1);
+      }, 150);
+    } else {
+      resetCard(target, targetWrap);
+    }
   }, { passive: true });
 
   cont.addEventListener('touchcancel', function () {
-    if (activeType === 'touch') endDrag(true);
+    if (card) { resetCard(card, wrap); card = null; wrap = null; }
   }, { passive: true });
-
-  cont.addEventListener('mousedown', function (e) {
-    if (e.button !== 0 || Date.now() - lastTouchTime < 500) return;
-    startDrag(e.target, e.clientX, e.clientY, 'mouse');
-  });
-
-  window.addEventListener('mousemove', function (e) {
-    if (activeType !== 'mouse') return;
-    moveDrag(e.clientX, e.clientY, e);
-  });
-
-  window.addEventListener('mouseup', function () {
-    if (activeType === 'mouse') endDrag(false);
-  });
-
-  window.addEventListener('blur', function () {
-    if (activeType === 'mouse') endDrag(true);
-  });
-
-  cont.addEventListener('click', function (e) {
-    if (Date.now() < suppressClickUntil) {
-      e.preventDefault();
-      e.stopPropagation();
-    }
-  }, true);
 }
 
 /* ---------- PAKAI / KEMBALI MODAL ---------- */
@@ -1603,7 +1653,7 @@ function renderTugas() {
   out.push('<div class="sec-head"><div><h2 class="sec-title">Tugas &amp; Checklist</h2><div class="sec-sub">' + esc(state.activeWilayah) + ' &bull; ' + list.length + ' tugas tampil</div></div>');
   out.push('<div class="btn-row">');
   if (canManage) {
-    out.push('<button type="button" class="btn btn-secondary btn-sm" onclick="copyWhatsAppRecap()">' + ico('copy', 'ico-sm') + ' WA</button>');
+    if (isFeatureOn('laporan')) out.push('<button type="button" class="btn btn-secondary btn-sm" onclick="copyWhatsAppRecap()">' + ico('copy', 'ico-sm') + ' WA</button>');
     out.push('<button type="button" class="btn btn-primary btn-sm" onclick="openTugasModal()">' + ico('plus', 'ico-sm') + ' Tugas</button>');
   }
   out.push('</div></div>');
@@ -1618,7 +1668,7 @@ function renderTugas() {
   out.push('</div><div class="filter-select-row"><select id="tgsZonaSel" class="select select-sm" onchange="onTgsFilter()"><option value="SEMUA">Semua Zona</option>');
   zonas.forEach(function (z) { out.push('<option value="' + esc(z) + '"' + (state.tgsZona === z ? ' selected' : '') + '>' + esc(z) + '</option>'); });
   out.push('</select><select id="tgsShiftSel" class="select select-sm" onchange="onTgsFilter()"><option value="SEMUA">Semua Shift</option>');
-  ['Pagi', 'Siang', 'Sore', 'Full Day'].forEach(function (sh) { out.push('<option value="' + sh + '"' + (state.tgsShift === sh ? ' selected' : '') + '>Shift ' + sh + '</option>'); });
+  getShifts().forEach(function (sh) { out.push('<option value="' + esc(sh) + '"' + (state.tgsShift === sh ? ' selected' : '') + '>' + esc(sh) + '</option>'); });
   out.push('</select></div></div>');
 
   if (!list.length) {
@@ -1677,7 +1727,7 @@ function openTugasModal(id) {
     document.getElementById('mtgId').value = t.ID_Tugas;
     document.getElementById('mtgArea').value = t.Area_Tugas;
     document.getElementById('mtgZona').value = t.Zona_Area;
-    document.getElementById('mtgShift').value = t.Shift_Waktu;
+    fillShiftSelect('mtgShift', t.Shift_Waktu);
     sel.value = t.ID_Personil || '';
     document.getElementById('mtgNama').value = t.Nama_Kru;
     document.getElementById('mtgPrio').value = t.Prioritas;
@@ -1687,6 +1737,7 @@ function openTugasModal(id) {
     document.getElementById('mtgSubmit').textContent = 'Update Tugas';
     document.getElementById('mtgDeleteBtn').classList.remove('hidden');
   } else {
+    fillShiftSelect('mtgShift', '');
     document.getElementById('mtgTitle').textContent = 'Tugas Baru';
     document.getElementById('mtgId').value = '';
     document.getElementById('mtgSubmit').textContent = 'Simpan Tugas';
@@ -1791,7 +1842,7 @@ function onPrsFilter(zona, shift) {
 }
 
 function buildPersonilHTML(embedded) {
-  var canAdmin = hasRole('ADMIN_WILAYAH');
+  var canAdmin = hasRole('DEVELOPER');
   var canPgw = hasRole('PENGAWAS');
   var q = state.prsQuery;
   var list = state.personil.filter(function (p) {
@@ -1815,7 +1866,7 @@ function buildPersonilHTML(embedded) {
   out.push('<div class="filter-select-row"><select class="select select-sm" onchange="onPrsFilter(this.value,null)"><option value="SEMUA">Semua Zona</option>');
   getZonas().forEach(function (z) { out.push('<option value="' + esc(z) + '"' + (state.prsZona === z ? ' selected' : '') + '>' + esc(z) + '</option>'); });
   out.push('</select><select class="select select-sm" onchange="onPrsFilter(null,this.value)"><option value="SEMUA">Semua Shift</option>');
-  ['Full Day', 'Pagi', 'Siang', 'Sore'].forEach(function (sh) { out.push('<option value="' + sh + '"' + (state.prsShift === sh ? ' selected' : '') + '>Shift ' + sh + '</option>'); });
+  getShifts().forEach(function (sh) { out.push('<option value="' + esc(sh) + '"' + (state.prsShift === sh ? ' selected' : '') + '>' + esc(sh) + '</option>'); });
   out.push('</select></div></div>');
 
   if (!list.length) {
@@ -1854,14 +1905,15 @@ function openPersonilModal(id) {
     document.getElementById('mprId').value = p.ID_Personil;
     document.getElementById('mprNama').value = p.Nama_Lengkap;
     document.getElementById('mprPanggil').value = p.Nama_Panggilan;
-    document.getElementById('mprPeran').value = p.Peran === 'DEVELOPER' ? 'ADMIN_WILAYAH' : p.Peran;
-    document.getElementById('mprShift').value = p.Shift;
+    document.getElementById('mprPeran').value = (p.Peran === 'PENGAWAS' || p.Peran === 'ADMIN_WILAYAH' || p.Peran === 'DEVELOPER') ? 'PENGAWAS' : 'KRU';
+    fillShiftSelect('mprShift', p.Shift);
     document.getElementById('mprWa').value = p.No_WA;
     document.getElementById('mprZona').value = p.Zona_Default;
     document.getElementById('mprStatus').value = p.Status_Aktif;
     document.getElementById('mprCat').value = p.Catatan;
     document.getElementById('mprDeleteBtn').classList.remove('hidden');
   } else {
+    fillShiftSelect('mprShift', '');
     document.getElementById('mprTitle').textContent = 'Tambah Personil (' + state.activeWilayah + ')';
     document.getElementById('mprId').value = '';
     document.getElementById('mprDeleteBtn').classList.add('hidden');
@@ -1900,7 +1952,7 @@ function submitPersonil(ev) {
 function quickShiftPersonil(id) {
   var p = state.personil.find(function (x) { return x.ID_Personil === id; });
   if (!p) return;
-  var next = prompt('Ubah shift untuk ' + p.Nama_Lengkap + ' (Pagi / Siang / Sore / Full Day):', p.Shift);
+  var next = prompt('Ubah shift untuk ' + p.Nama_Lengkap + ' (' + getShifts().join(' / ') + '):', p.Shift);
   if (!next) return;
   apiCall({ action: 'update_personil_shift', id: id, Shift: next.trim() }).then(function (res) {
     if (res.data && res.data.personil) patchLocalPersonil(res.data.personil);
@@ -1940,20 +1992,143 @@ function loadLogs(offset, aksi) {
   }).catch(function (e) { showToast(e.message || 'Gagal memuat log.', 'err'); });
 }
 
+function buildScheduleManagerHTML() {
+  var shifts = getShifts();
+  var zonas = getZonas();
+  var out = [];
+
+  out.push('<div class="card mb-2"><h3 style="font-size:14.5px;font-weight:800;">Pengaturan Shift (' + esc(state.activeWilayah) + ')</h3>');
+  out.push('<p class="text-muted mb-2">Pilihan ini otomatis dipakai di filter Dashboard, form Tugas, dan data Personil wilayah ini.</p>');
+  shifts.forEach(function (sh, i) {
+    var cT = state.tugas.filter(function (t) { return t.Shift_Waktu.toLowerCase() === sh.toLowerCase(); }).length;
+    var cP = state.personil.filter(function (p) { return p.Shift.toLowerCase() === sh.toLowerCase(); }).length;
+    out.push('<div class="sched-row"><div class="sched-info"><div class="sched-name">' + esc(sh) + '</div><div class="text-muted" style="font-size:11px;">' + cT + ' tugas &bull; ' + cP + ' personil</div></div>');
+    out.push('<div class="btn-row" style="gap:4px;">');
+    out.push('<button type="button" class="icon-btn icon-btn-xs" ' + (i === 0 ? 'disabled' : '') + ' onclick="moveSchedItem(\'shift\',' + i + ',-1)" title="Naik">&uarr;</button>');
+    out.push('<button type="button" class="icon-btn icon-btn-xs" ' + (i === shifts.length - 1 ? 'disabled' : '') + ' onclick="moveSchedItem(\'shift\',' + i + ',1)" title="Turun">&darr;</button>');
+    out.push('<button type="button" class="btn btn-sm btn-secondary" onclick="renameSchedItem(\'shift\',' + i + ')">Ubah</button>');
+    out.push('<button type="button" class="btn btn-sm btn-danger" ' + (shifts.length <= 1 ? 'disabled' : '') + ' onclick="deleteSchedItem(\'shift\',' + i + ')">Hapus</button>');
+    out.push('</div></div>');
+  });
+  out.push('<form class="sched-add" onsubmit="addSchedItem(event,\'shift\')"><input type="text" id="newShiftInp" class="input" placeholder="Tambah shift baru (mis. Malam / Sesi 1)" required><button type="submit" class="btn btn-primary">Tambah</button></form></div>');
+
+  out.push('<div class="card"><h3 style="font-size:14.5px;font-weight:800;">Pengaturan Zona / Area (' + esc(state.activeWilayah) + ')</h3>');
+  out.push('<p class="text-muted mb-2">Sektor pekerjaan yang tampil pada grafik progres zona &amp; pilihan lokasi tugas.</p>');
+  zonas.forEach(function (zn, i) {
+    var cT = state.tugas.filter(function (t) { return (t.Zona_Area || '').toLowerCase() === zn.toLowerCase(); }).length;
+    var cP = state.personil.filter(function (p) { return (p.Zona_Default || '').toLowerCase() === zn.toLowerCase(); }).length;
+    out.push('<div class="sched-row"><div class="sched-info"><div class="sched-name">' + esc(zn) + '</div><div class="text-muted" style="font-size:11px;">' + cT + ' tugas &bull; ' + cP + ' personil</div></div>');
+    out.push('<div class="btn-row" style="gap:4px;">');
+    out.push('<button type="button" class="icon-btn icon-btn-xs" ' + (i === 0 ? 'disabled' : '') + ' onclick="moveSchedItem(\'zona\',' + i + ',-1)" title="Naik">&uarr;</button>');
+    out.push('<button type="button" class="icon-btn icon-btn-xs" ' + (i === zonas.length - 1 ? 'disabled' : '') + ' onclick="moveSchedItem(\'zona\',' + i + ',1)" title="Turun">&darr;</button>');
+    out.push('<button type="button" class="btn btn-sm btn-secondary" onclick="renameSchedItem(\'zona\',' + i + ')">Ubah</button>');
+    out.push('<button type="button" class="btn btn-sm btn-danger" ' + (zonas.length <= 1 ? 'disabled' : '') + ' onclick="deleteSchedItem(\'zona\',' + i + ')">Hapus</button>');
+    out.push('</div></div>');
+  });
+  out.push('<form class="sched-add" onsubmit="addSchedItem(event,\'zona\')"><input type="text" id="newZonaInp" class="input" placeholder="Tambah zona baru (mis. Zona Parkir)" required><button type="submit" class="btn btn-primary">Tambah</button></form></div>');
+
+  return out.join('');
+}
+
+function saveScheduleUpdate(kind, nextArr, renameObj) {
+  var payload = { action: 'save_wilayah_schedule', wilayah_id: state.activeWilayah };
+  if (kind === 'shift') {
+    payload.shifts = nextArr;
+    if (renameObj) payload.rename_shift = renameObj;
+  } else {
+    payload.zonas = nextArr;
+    if (renameObj) payload.rename_zona = renameObj;
+  }
+  apiCall(payload).then(function (res) {
+    if (res.data && res.data.wilayah) {
+      state.wilayahObj = res.data.wilayah;
+      var wi = state.wilayahList.findIndex(function (w) { return w.ID_Wilayah === res.data.wilayah.ID_Wilayah; });
+      if (wi > -1) state.wilayahList[wi] = res.data.wilayah;
+      saveCurrentBundleCache();
+      renderHeaderMeta();
+    }
+    showToast(res.message || 'Tersimpan.');
+    if (res.data && res.data.reload) loadBundle(true, false);
+    else renderPengawas();
+  }).catch(function (e) { showToast(e.message || 'Gagal menyimpan.', 'err'); });
+}
+
+function addSchedItem(ev, kind) {
+  ev.preventDefault();
+  var inp = document.getElementById(kind === 'shift' ? 'newShiftInp' : 'newZonaInp');
+  var val = String(inp.value || '').replace(/,/g, ' ').trim();
+  if (!val) return;
+  var cur = kind === 'shift' ? getShifts().slice() : getZonas().slice();
+  if (cur.some(function (x) { return x.toLowerCase() === val.toLowerCase(); })) {
+    showToast('"' + val + '" sudah ada di daftar.', 'warn');
+    return;
+  }
+  cur.push(val);
+  saveScheduleUpdate(kind, cur, null);
+}
+
+function moveSchedItem(kind, idx, delta) {
+  var cur = kind === 'shift' ? getShifts().slice() : getZonas().slice();
+  var nextIdx = idx + delta;
+  if (nextIdx < 0 || nextIdx >= cur.length) return;
+  var tmp = cur[idx]; cur[idx] = cur[nextIdx]; cur[nextIdx] = tmp;
+  saveScheduleUpdate(kind, cur, null);
+}
+
+function renameSchedItem(kind, idx) {
+  var cur = kind === 'shift' ? getShifts().slice() : getZonas().slice();
+  var oldVal = cur[idx];
+  var label = kind === 'shift' ? 'shift' : 'zona';
+  var raw = prompt('Ubah nama ' + label + ':', oldVal);
+  if (raw === null) return;
+  var newVal = raw.replace(/,/g, ' ').trim();
+  if (!newVal || newVal === oldVal) return;
+  if (cur.some(function (x, i) { return i !== idx && x.toLowerCase() === newVal.toLowerCase(); })) {
+    showToast('"' + newVal + '" sudah ada di daftar.', 'warn');
+    return;
+  }
+  var cT = state.tugas.filter(function (t) { return ((kind === 'shift' ? t.Shift_Waktu : t.Zona_Area) || '').toLowerCase() === oldVal.toLowerCase(); }).length;
+  var cP = state.personil.filter(function (p) { return ((kind === 'shift' ? p.Shift : p.Zona_Default) || '').toLowerCase() === oldVal.toLowerCase(); }).length;
+  var renameObj = null;
+  if (cT + cP > 0) {
+    if (confirm('"' + oldVal + '" sedang dipakai oleh ' + cT + ' tugas dan ' + cP + ' personil.\n\nOK = Perbarui semua data tersebut ke "' + newVal + '"\nCancel = Hanya ubah di daftar pilihan')) {
+      renameObj = { from: oldVal, to: newVal };
+    }
+  }
+  cur[idx] = newVal;
+  saveScheduleUpdate(kind, cur, renameObj);
+}
+
+function deleteSchedItem(kind, idx) {
+  var cur = kind === 'shift' ? getShifts().slice() : getZonas().slice();
+  if (cur.length <= 1) { showToast('Minimal harus tersisa 1 item.', 'warn'); return; }
+  var oldVal = cur[idx];
+  var cT = state.tugas.filter(function (t) { return ((kind === 'shift' ? t.Shift_Waktu : t.Zona_Area) || '').toLowerCase() === oldVal.toLowerCase(); }).length;
+  var cP = state.personil.filter(function (p) { return ((kind === 'shift' ? p.Shift : p.Zona_Default) || '').toLowerCase() === oldVal.toLowerCase(); }).length;
+  var msg = (cT + cP > 0)
+    ? '"' + oldVal + '" masih dipakai oleh ' + cT + ' tugas dan ' + cP + ' personil.\nData lama tidak ikut dihapus, hanya dihilangkan dari daftar pilihan. Tetap hapus?'
+    : 'Hapus "' + oldVal + '" dari daftar pilihan?';
+  if (!confirm(msg)) return;
+  cur.splice(idx, 1);
+  saveScheduleUpdate(kind, cur, null);
+}
+
 function renderPengawas() {
   var el = document.getElementById('pagePengawas');
+  var tabs = getPengawasTabs();
+  if (!tabs.length) {
+    el.innerHTML = '<div class="state-box"><h4>Tidak ada modul aktif</h4><p>Hubungi Developer untuk menyalakan modul wilayah ini.</p></div>';
+    return;
+  }
+  var validIds = tabs.map(function (p) { return p[0]; });
+  if (validIds.indexOf(state.pgwTab) === -1) state.pgwTab = validIds[0];
+
   var kendala = state.tugas.filter(function (t) { return t.Status === 'KENDALA'; });
   var pinjam = state.inventaris.filter(function (i) { return i.Sedang_Dipakai > 0; });
 
   var out = ['<div class="sec-head"><div><h2 class="sec-title">Panel Pengawas</h2><div class="sec-sub">' + esc(state.activeWilayah) + ' &bull; Monitoring &amp; Laporan</div></div></div>'];
   out.push('<div class="seg seg-scroll">');
-  [
-    ['kendala', 'Kendala (' + kendala.length + ')'],
-    ['pinjam', 'Pinjaman (' + pinjam.length + ')'],
-    ['personil', 'Personil (' + state.personil.length + ')'],
-    ['log', 'Log Penuh'],
-    ['laporan', 'Laporan']
-  ].forEach(function (pair) {
+  tabs.forEach(function (pair) {
     out.push('<button type="button" class="seg-btn' + (state.pgwTab === pair[0] ? ' active' : '') + '" onclick="setPgwTab(\'' + pair[0] + '\')">' + pair[1] + '</button>');
   });
   out.push('</div>');
@@ -1990,6 +2165,8 @@ function renderPengawas() {
     }
   } else if (state.pgwTab === 'personil') {
     out.push(buildPersonilHTML(true));
+  } else if (state.pgwTab === 'shift') {
+    out.push(buildScheduleManagerHTML());
   } else if (state.pgwTab === 'log') {
     var ld = state.logsData;
     out.push('<div class="row-between mb-2"><select class="select select-sm" style="max-width:190px;" onchange="loadLogs(0,this.value)">');
@@ -2015,11 +2192,15 @@ function renderPengawas() {
     }
   } else if (state.pgwTab === 'laporan') {
     out.push('<div class="stack">');
-    out.push('<div class="card"><h3 style="font-size:14.5px;font-weight:800;margin-bottom:4px;">Rekap Cepat WhatsApp</h3><p class="text-muted mb-2">Salin ringkasan progres tugas, kendala aktif, alat belum kembali, dan stok habis/menipis untuk dikirim ke grup koordinator.</p><button type="button" class="btn btn-ok-solid btn-block" onclick="copyWhatsAppRecap()">' + ico('copy', 'ico-sm') + ' Salin Rekap WhatsApp (' + esc(state.activeWilayah) + ')</button></div>');
+    out.push('<div class="card"><h3 style="font-size:14.5px;font-weight:800;margin-bottom:4px;">Rekap Cepat WhatsApp</h3><p class="text-muted mb-2">Salin ringkasan sesuai modul aktif wilayah ini untuk dikirim ke grup koordinator.</p><button type="button" class="btn btn-ok-solid btn-block" onclick="copyWhatsAppRecap()">' + ico('copy', 'ico-sm') + ' Salin Rekap WhatsApp (' + esc(state.activeWilayah) + ')</button></div>');
     out.push('<div class="card"><h3 style="font-size:14.5px;font-weight:800;margin-bottom:4px;">Cetak Laporan PDF (Lazy-Load)</h3><p class="text-muted mb-2">Library PDF hanya diunduh saat tombol di bawah ditekan agar aplikasi tetap cepat di lapangan.</p><div class="stack">');
-    out.push('<button type="button" class="btn btn-secondary btn-block" style="justify-content:flex-start;" onclick="generatePDF(\'stok\')">' + ico('file', 'ico-sm') + ' Laporan Stok Akhir (Akan Dibawa / Master)</button>');
-    out.push('<button type="button" class="btn btn-secondary btn-block" style="justify-content:flex-start;" onclick="generatePDF(\'penggunaan\')">' + ico('file', 'ico-sm') + ' Laporan Riwayat Penggunaan (Log Lengkap)</button>');
-    out.push('<button type="button" class="btn btn-secondary btn-block" style="justify-content:flex-start;" onclick="generatePDF(\'tugas\')">' + ico('file', 'ico-sm') + ' Laporan Progress Tugas Lapangan</button>');
+    if (isFeatureOn('gudang')) {
+      out.push('<button type="button" class="btn btn-secondary btn-block" style="justify-content:flex-start;" onclick="generatePDF(\'stok\')">' + ico('file', 'ico-sm') + ' Laporan Stok Akhir (Akan Dibawa / Master)</button>');
+      out.push('<button type="button" class="btn btn-secondary btn-block" style="justify-content:flex-start;" onclick="generatePDF(\'penggunaan\')">' + ico('file', 'ico-sm') + ' Laporan Riwayat Penggunaan (Log Penuh)</button>');
+    }
+    if (isFeatureOn('tugas')) {
+      out.push('<button type="button" class="btn btn-secondary btn-block" style="justify-content:flex-start;" onclick="generatePDF(\'tugas\')">' + ico('file', 'ico-sm') + ' Laporan Progress Tugas Lapangan</button>');
+    }
     out.push('</div></div></div>');
   }
   el.innerHTML = out.join('');
@@ -2048,7 +2229,7 @@ function renderDev() {
   var el = document.getElementById('pageDev');
   var out = ['<div class="sec-head"><div><h2 class="sec-title">Panel Developer</h2><div class="sec-sub">Kontrol penuh lintas wilayah &bull; v' + esc(APP_CONFIG.VERSION) + '</div></div></div>'];
   out.push('<div class="seg seg-scroll">');
-  [['wilayah', 'Wilayah'], ['pins', 'Akses PIN'], ['konfig', 'Konfig'], ['bugs', 'Inbox Bug'], ['diag', 'Diagnostik']].forEach(function (p) {
+  [['wilayah', 'Wilayah'], ['pins', 'Akses Personil'], ['konfig', 'Konfig'], ['bugs', 'Inbox Bug'], ['diag', 'Diagnostik']].forEach(function (p) {
     out.push('<button type="button" class="seg-btn' + (state.devTab === p[0] ? ' active' : '') + '" onclick="setDevTab(\'' + p[0] + '\')">' + p[1] + '</button>');
   });
   out.push('</div>');
@@ -2062,7 +2243,10 @@ function renderDev() {
       out.push('<div class="card" style="padding:12px;">');
       out.push('<div class="row-between"><div><div class="inv-tags"><span class="badge b-purple mono">' + esc(w.ID_Wilayah) + '</span><span class="badge ' + bCls + '">' + esc(st) + '</span><span class="badge b-info">Pool: ' + esc(w.Stok_Pool || w.ID_Wilayah) + '</span></div>');
       out.push('<div style="font-weight:800;font-size:14.5px;margin-top:4px;">' + esc(w.Nama_Wilayah) + '</div>');
-      out.push('<div class="text-muted">' + esc(w.Kota_Venue || '-') + ' &bull; ' + esc(w.Nama_Acara || '') + ' (' + esc(w.Tanggal_Acara || '') + ')</div></div></div>');
+      var fLabels = { gudang: 'Gudang', tugas: 'Tugas', personil: 'Personil', laporan: 'Laporan' };
+      var fPills = getActiveFeatures(w).map(function (fk) { return '<span class="badge b-muted" style="font-size:10px;">' + (fLabels[fk] || fk) + '</span>'; }).join('');
+      out.push('<div class="text-muted">' + esc(w.Kota_Venue || '-') + ' &bull; ' + esc(w.Nama_Acara || '') + (w.Tanggal_Acara && String(w.Nama_Acara || '').indexOf(w.Tanggal_Acara) === -1 ? ' (' + esc(w.Tanggal_Acara) + ')' : '') + '</div>');
+      out.push('<div class="inv-tags mt-1">' + fPills + '</div></div></div>');
       out.push('<div class="btn-row mt-2">');
       out.push('<button type="button" class="btn btn-sm btn-secondary" onclick="openWilayahModal(\'' + esc(w.ID_Wilayah) + '\')">Edit</button>');
       if (st !== 'AKTIF') out.push('<button type="button" class="btn btn-sm btn-ok" onclick="setWilayahStatus(\'' + esc(w.ID_Wilayah) + '\',\'AKTIF\')">Aktifkan</button>');
@@ -2072,11 +2256,15 @@ function renderDev() {
     });
     out.push('</div>');
   } else if (state.devTab === 'pins') {
-    out.push('<div class="row-between mb-2"><span class="text-muted">PIN disimpan ter-hash SHA-256 + salt</span><div class="btn-row"><button type="button" class="btn btn-danger btn-sm" onclick="revokeAllSessions()">Putus Sesi</button><button type="button" class="btn btn-primary btn-sm" onclick="openPinModal()">' + ico('plus', 'ico-sm') + ' PIN</button></div></div>');
+    out.push('<div class="row-between mb-2"><span class="text-muted">Kelola nama, peran, wilayah &amp; PIN (ter-hash SHA-256)</span><div class="btn-row"><button type="button" class="btn btn-danger btn-sm" onclick="revokeAllSessions()">Putus Sesi</button><button type="button" class="btn btn-primary btn-sm" onclick="openPinModal()">' + ico('plus', 'ico-sm') + ' Akses</button></div></div>');
     out.push('<div class="stack">');
     state.devPins.forEach(function (p) {
       var headName = p.nama ? esc(p.nama) + ' <span class="text-muted" style="font-weight:600;font-size:12px;">(' + esc(p.label) + ')</span>' : esc(p.label) + ' <span class="text-muted" style="font-weight:500;font-size:11px;">&bull; PIN bersama</span>';
-      out.push('<div class="card" style="padding:11px 12px;"><div class="row-between"><div><div class="inv-tags"><span class="badge ' + roleBadgeClass(p.role) + '">' + esc(p.role) + '</span><span class="badge b-muted mono">' + esc(p.wilayah) + '</span>' + (!p.active ? '<span class="badge b-danger">NONAKTIF</span>' : '') + '</div><div style="font-weight:700;font-size:13.5px;margin-top:3px;">' + headName + '</div><div class="text-muted" style="font-size:10.5px;">ID: ' + esc(p.id) + (p.updated_at ? ' &bull; Update: ' + esc(p.updated_at) : '') + '</div></div><button type="button" class="btn btn-sm btn-secondary" onclick="openPinModal(\'' + esc(p.id) + '\')">Ganti / Edit</button></div></div>');
+      var wBadges = String(p.wilayah || '').toUpperCase() === 'ALL'
+        ? '<span class="badge b-info mono">SEMUA WILAYAH</span>'
+        : String(p.wilayah || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean).map(function (x) { return '<span class="badge b-muted mono">' + esc(x) + '</span>'; }).join('');
+      var legTag = p.legacy_admin ? '<span class="badge b-warn">Eks Admin &rarr; ubah</span>' : '';
+      out.push('<div class="card" style="padding:11px 12px;"><div class="row-between"><div><div class="inv-tags"><span class="badge ' + roleBadgeClass(p.role) + '">' + esc(roleLabel(p.role)) + '</span>' + wBadges + legTag + (!p.active ? '<span class="badge b-danger">NONAKTIF</span>' : '') + '</div><div style="font-weight:700;font-size:13.5px;margin-top:3px;">' + headName + '</div><div class="text-muted" style="font-size:10.5px;">ID: ' + esc(p.id) + (p.updated_at ? ' &bull; Update: ' + esc(p.updated_at) : '') + '</div></div><button type="button" class="btn btn-sm btn-secondary" onclick="openPinModal(\'' + esc(p.id) + '\')">Ganti / Edit</button></div></div>');
     });
     out.push('</div>');
   } else if (state.devTab === 'konfig') {
@@ -2142,6 +2330,7 @@ function renderDev() {
 function openWilayahModal(id) {
   document.getElementById('formWilayah').reset();
   var idInp = document.getElementById('mwId');
+  var fList = ['gudang', 'tugas', 'personil', 'laporan'];
   if (id) {
     var w = state.wilayahList.find(function (x) { return x.ID_Wilayah === id; });
     if (!w) return;
@@ -2158,7 +2347,9 @@ function openWilayahModal(id) {
     document.getElementById('mwKoord').value = w.Koordinator || '';
     document.getElementById('mwWa').value = w.No_WA_Koordinator || '';
     document.getElementById('mwZona').value = w.Zona_Tersedia || '';
+    document.getElementById('mwShift').value = w.Shift_Tersedia || 'Pagi, Siang, Sore, Full Day';
     document.getElementById('mwCat').value = w.Catatan || '';
+    fList = getActiveFeatures(w);
     document.getElementById('mwAutoPinWrap').classList.add('hidden');
   } else {
     document.getElementById('mwTitle').textContent = 'Tambah Wilayah Baru';
@@ -2168,11 +2359,24 @@ function openWilayahModal(id) {
     document.getElementById('mwAutoPinWrap').classList.remove('hidden');
     document.getElementById('mwAutoPin').checked = true;
   }
+  document.getElementById('mwFitGudang').checked = fList.indexOf('gudang') !== -1;
+  document.getElementById('mwFitTugas').checked = fList.indexOf('tugas') !== -1;
+  document.getElementById('mwFitPersonil').checked = fList.indexOf('personil') !== -1;
+  document.getElementById('mwFitLaporan').checked = fList.indexOf('laporan') !== -1;
   openModal('modalWilayah');
 }
 
 function submitWilayah(ev) {
   ev.preventDefault();
+  var pickedFitur = [];
+  if (document.getElementById('mwFitGudang').checked) pickedFitur.push('gudang');
+  if (document.getElementById('mwFitTugas').checked) pickedFitur.push('tugas');
+  if (document.getElementById('mwFitPersonil').checked) pickedFitur.push('personil');
+  if (document.getElementById('mwFitLaporan').checked) pickedFitur.push('laporan');
+  if (!pickedFitur.length) {
+    showToast('Pilih minimal 1 menu aktif untuk wilayah ini.', 'err');
+    return;
+  }
   var isEdit = document.getElementById('mwIsEdit').value === '1';
   var item = {
     ID_Wilayah: document.getElementById('mwId').value.trim().toUpperCase(),
@@ -2185,6 +2389,8 @@ function submitWilayah(ev) {
     Koordinator: document.getElementById('mwKoord').value.trim(),
     No_WA_Koordinator: document.getElementById('mwWa').value.trim(),
     Zona_Tersedia: document.getElementById('mwZona').value.trim(),
+    Shift_Tersedia: document.getElementById('mwShift').value.trim(),
+    Fitur_Aktif: pickedFitur.join(','),
     Catatan: document.getElementById('mwCat').value.trim()
   };
   var btn = document.getElementById('mwSubmit');
@@ -2194,7 +2400,7 @@ function submitWilayah(ev) {
     closeModal('modalWilayah', true);
     showToast(res.message || 'Wilayah disimpan.');
     if (res.data && res.data.created_pins && res.data.created_pins.length) {
-      var lines = res.data.created_pins.map(function (p) { return p.label + ' (' + p.role + '): ' + p.pin; });
+      var lines = res.data.created_pins.map(function (p) { return p.label + ' (' + roleLabel(p.role) + '): ' + p.pin; });
       document.getElementById('minfTitle').textContent = 'Catat PIN Baru (' + item.ID_Wilayah + ')';
       document.getElementById('minfBody').innerHTML = '<p class="text-muted mb-2">PIN ini hanya ditampilkan <strong>satu kali</strong> karena disimpan dalam bentuk hash terenkripsi:</p><div class="code-box mono" style="white-space:pre-line;">' + esc(lines.join('\n')) + '</div><button type="button" class="btn btn-secondary btn-block mt-2" onclick="copyText(\'' + escJs(lines.join(' | ')) + '\')">Salin Semua PIN</button>';
       openModal('modalInfo');
@@ -2265,6 +2471,65 @@ function submitDeleteWilayah(ev) {
   });
 }
 
+function renderWilayahCheckboxes(selectedStr) {
+  var box = document.getElementById('mpnWilayahChecks');
+  if (!box) return;
+  var raw = String(selectedStr || '').trim().toUpperCase();
+  var isAll = raw === 'ALL';
+  var selSet = {};
+  var extraIds = [];
+  if (!isAll && raw) {
+    raw.split(',').forEach(function (x) {
+      var k = x.trim();
+      if (k) selSet[k] = true;
+    });
+  }
+  var knownSet = {};
+  var html = ['<label class="check-opt all-opt"><span class="check-opt-l"><input type="checkbox" id="mpnWilAll"' + (isAll ? ' checked' : '') + ' onchange="toggleAllWilayahChecks(this.checked)"><span>Semua Wilayah (ALL)</span></span></label>'];
+  state.wilayahList.forEach(function (w) {
+    var wid = String(w.ID_Wilayah).toUpperCase();
+    knownSet[wid] = true;
+    var chk = isAll || !!selSet[wid];
+    var st = String(w.Status_Wilayah || 'AKTIF').toUpperCase();
+    var stBadge = st !== 'AKTIF' ? '<span class="badge b-muted" style="font-size:9.5px;">' + esc(st) + '</span>' : '';
+    html.push('<label class="check-opt' + (isAll ? ' disabled' : '') + '"><span class="check-opt-l"><input type="checkbox" name="mpnWilItem" value="' + esc(wid) + '"' + (chk ? ' checked' : '') + (isAll ? ' disabled' : '') + ' onchange="onSingleWilayahCheck()"><span><strong class="mono">' + esc(wid) + '</strong> &mdash; ' + esc(w.Nama_Wilayah) + '</span></span>' + stBadge + '</label>');
+  });
+  Object.keys(selSet).forEach(function (k) {
+    if (!knownSet[k]) extraIds.push(k);
+  });
+  extraIds.forEach(function (wid) {
+    html.push('<label class="check-opt"><span class="check-opt-l"><input type="checkbox" name="mpnWilItem" value="' + esc(wid) + '" checked onchange="onSingleWilayahCheck()"><span class="mono">' + esc(wid) + '</span></span><span class="badge b-warn" style="font-size:9.5px;">Lainnya</span></label>');
+  });
+  box.innerHTML = html.join('');
+}
+
+function toggleAllWilayahChecks(checked) {
+  var items = document.querySelectorAll('#mpnWilayahChecks input[name="mpnWilItem"]');
+  for (var i = 0; i < items.length; i++) {
+    items[i].checked = checked;
+    items[i].disabled = checked;
+    if (items[i].closest) {
+      var lbl = items[i].closest('.check-opt');
+      if (lbl) lbl.classList.toggle('disabled', checked);
+    }
+  }
+}
+
+function onSingleWilayahCheck() {
+  var allBox = document.getElementById('mpnWilAll');
+  if (allBox && allBox.checked) allBox.checked = false;
+}
+
+function getSelectedWilayahAccess() {
+  if (document.getElementById('mpnRole').value === 'DEVELOPER') return 'ALL';
+  var allBox = document.getElementById('mpnWilAll');
+  if (allBox && allBox.checked) return 'ALL';
+  var items = document.querySelectorAll('#mpnWilayahChecks input[name="mpnWilItem"]:checked');
+  var out = [];
+  for (var i = 0; i < items.length; i++) out.push(items[i].value);
+  return out.join(',');
+}
+
 function openPinModal(id) {
   document.getElementById('formPin').reset();
   var pdl = document.getElementById('personilPinDatalist');
@@ -2273,25 +2538,27 @@ function openPinModal(id) {
       return '<option value="' + esc(pr.Nama_Lengkap) + '">';
     }).join('');
   }
+  var selWil = state.activeWilayah || '';
   if (id) {
     var p = state.devPins.find(function (x) { return x.id === id; });
     if (!p) return;
-    document.getElementById('mpnTitle').textContent = 'Edit / Rotasi PIN';
+    document.getElementById('mpnTitle').textContent = 'Edit Akses Personil';
     document.getElementById('mpnId').value = p.id;
     document.getElementById('mpnNama').value = p.nama || '';
     document.getElementById('mpnLabel').value = p.label;
-    document.getElementById('mpnRole').value = p.role;
+    document.getElementById('mpnRole').value = (p.role === 'DEVELOPER' || p.role === 'PENGAWAS') ? p.role : 'KRU';
     document.getElementById('mpnActive').value = p.active ? '1' : '0';
-    document.getElementById('mpnWilayah').value = p.wilayah;
+    selWil = p.wilayah || '';
     document.getElementById('mpnPinLabel').textContent = 'PIN Baru (kosongkan jika tidak ganti)';
     document.getElementById('mpnDeleteBtn').classList.remove('hidden');
   } else {
-    document.getElementById('mpnTitle').textContent = 'Tambah Akses PIN';
+    document.getElementById('mpnTitle').textContent = 'Tambah Akses Personil';
     document.getElementById('mpnId').value = '';
-    document.getElementById('mpnWilayah').value = state.activeWilayah;
+    document.getElementById('mpnRole').value = 'KRU';
     document.getElementById('mpnPinLabel').textContent = 'Kata Sandi / PIN Baru (min. 4 karakter)';
     document.getElementById('mpnDeleteBtn').classList.add('hidden');
   }
+  renderWilayahCheckboxes(selWil);
   onPinRoleChange();
   openModal('modalPin');
 }
@@ -2299,11 +2566,16 @@ function openPinModal(id) {
 function onPinRoleChange() {
   var isDev = document.getElementById('mpnRole').value === 'DEVELOPER';
   document.getElementById('mpnWilayahWrap').classList.toggle('hidden', isDev);
-  if (isDev) document.getElementById('mpnWilayah').value = 'ALL';
+  document.getElementById('mpnDevAllNote').classList.toggle('hidden', !isDev);
 }
 
 function submitPin(ev) {
   ev.preventDefault();
+  var wilVal = getSelectedWilayahAccess();
+  if (!wilVal) {
+    showToast('Centang minimal 1 wilayah yang diizinkan.', 'err');
+    return;
+  }
   var btn = document.getElementById('mpnSubmit');
   btn.disabled = true;
   btn.textContent = 'Menyimpan...';
@@ -2320,7 +2592,7 @@ function submitPin(ev) {
       label: editLabel,
       role: editRole,
       active: document.getElementById('mpnActive').value === '1',
-      wilayah: document.getElementById('mpnWilayah').value.trim().toUpperCase(),
+      wilayah: wilVal,
       new_pin: document.getElementById('mpnNewPin').value.trim()
     }
   }).then(function (r) {
@@ -2334,7 +2606,7 @@ function submitPin(ev) {
     showToast(r.message);
     loadDevTabData('pins');
   }).catch(function (e) { showToast(e.message || 'Gagal.', 'err'); })
-    .then(function () { btn.disabled = false; btn.textContent = 'Simpan PIN'; });
+    .then(function () { btn.disabled = false; btn.textContent = 'Simpan Akses'; });
 }
 
 function deletePinFromModal() {
@@ -2478,24 +2750,27 @@ function fallbackCopy(txt) {
 }
 
 function copyWhatsAppRecap() {
-  var tAll = state.tugas.length;
-  var tDone = state.tugas.filter(function (t) { return t.Status === 'SELESAI'; }).length;
-  var avg = tAll ? Math.round(state.tugas.reduce(function (s, t) { return s + t.Progress_Persen; }, 0) / tAll) : 0;
-  var kendala = state.tugas.filter(function (t) { return t.Status === 'KENDALA'; });
-  var pinjam = state.inventaris.filter(function (i) { return i.Sedang_Dipakai > 0; });
-  var low = state.inventaris.filter(isLowStock);
-
   var lines = [
     '*REKAP DEPT. KEBERSIHAN — ' + state.activeWilayah + '*',
-    (state.wilayahObj ? state.wilayahObj.Nama_Wilayah + ' | ' : '') + new Date().toLocaleString('id-ID'),
-    '',
-    '*Progress Tugas:* ' + avg + '% (' + tDone + '/' + tAll + ' selesai)',
-    kendala.length ? '*Kendala (' + kendala.length + '):*\n' + kendala.map(function (t) { return '- ' + t.Area_Tugas + ' (' + t.Nama_Kru + '): ' + (t.Catatan_Lapangan || '-'); }).join('\n') : '*Kendala:* Nihil',
-    '',
-    pinjam.length ? '*Alat Belum Kembali (' + pinjam.length + '):*\n' + pinjam.map(function (i) { return '- ' + i.Nama_Barang + ': ' + fmtNum(i.Sedang_Dipakai) + ' ' + i.Satuan + ' (' + (i.Lokasi_Box || 'Tanpa Box') + ')'; }).join('\n') : '*Alat Belum Kembali:* Nihil',
-    '',
-    low.length ? '*Stok Habis / Menipis (' + low.length + '):*\n' + low.slice(0, 15).map(function (i) { return '- ' + i.Nama_Barang + ': sisa ' + fmtNum(i.Sisa_Stok) + ' ' + i.Satuan; }).join('\n') : '*Stok Menipis:* Aman'
+    (state.wilayahObj ? state.wilayahObj.Nama_Wilayah + ' | ' : '') + new Date().toLocaleString('id-ID')
   ];
+  if (isFeatureOn('tugas')) {
+    var tAll = state.tugas.length;
+    var tDone = state.tugas.filter(function (t) { return t.Status === 'SELESAI'; }).length;
+    var avg = tAll ? Math.round(state.tugas.reduce(function (s, t) { return s + t.Progress_Persen; }, 0) / tAll) : 0;
+    var kendala = state.tugas.filter(function (t) { return t.Status === 'KENDALA'; });
+    lines.push('');
+    lines.push('*Progress Tugas:* ' + avg + '% (' + tDone + '/' + tAll + ' selesai)');
+    lines.push(kendala.length ? '*Kendala (' + kendala.length + '):*\n' + kendala.map(function (t) { return '- ' + t.Area_Tugas + ' (' + t.Nama_Kru + '): ' + (t.Catatan_Lapangan || '-'); }).join('\n') : '*Kendala:* Nihil');
+  }
+  if (isFeatureOn('gudang')) {
+    var pinjam = state.inventaris.filter(function (i) { return i.Sedang_Dipakai > 0; });
+    var low = state.inventaris.filter(isLowStock);
+    lines.push('');
+    lines.push(pinjam.length ? '*Alat Belum Kembali (' + pinjam.length + '):*\n' + pinjam.map(function (i) { return '- ' + i.Nama_Barang + ': ' + fmtNum(i.Sedang_Dipakai) + ' ' + i.Satuan + ' (' + (i.Lokasi_Box || 'Tanpa Box') + ')'; }).join('\n') : '*Alat Belum Kembali:* Nihil');
+    lines.push('');
+    lines.push(low.length ? '*Stok Habis / Menipis (' + low.length + '):*\n' + low.slice(0, 15).map(function (i) { return '- ' + i.Nama_Barang + ': sisa ' + fmtNum(i.Sisa_Stok) + ' ' + i.Satuan; }).join('\n') : '*Stok Menipis:* Aman');
+  }
   copyText(lines.join('\n'));
 }
 

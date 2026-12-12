@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
-  <title>Departemen Kebersihan — v4.1</title>
+  <title>Departemen Kebersihan — v4.2</title>
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#0f766e">
   <meta name="mobile-web-app-capable" content="yes">
@@ -61,7 +61,7 @@
         <div id="loginErr" class="err-text hidden"></div>
         <button type="submit" id="loginBtn" class="btn btn-primary btn-lg">Buka Akses</button>
       </form>
-      <p class="text-muted mt-3" style="font-size:11px;">Versi 4.1 &bull; <a href="panduan.html" style="text-decoration:underline;color:var(--primary-text);font-weight:700;">Lihat Panduan</a></p>
+      <p class="text-muted mt-3" style="font-size:11px;">Versi 4.2 &bull; <a href="panduan.html" style="text-decoration:underline;color:var(--primary-text);font-weight:700;">Lihat Panduan</a></p>
     </div>
   </div>
 
@@ -361,9 +361,8 @@
           <div class="field">
             <label class="label">Peran</label>
             <select id="mprPeran" class="select">
-              <option value="KRU">KRU</option>
-              <option value="PENGAWAS">PENGAWAS</option>
-              <option value="ADMIN_WILAYAH">ADMIN_WILAYAH</option>
+              <option value="KRU">Personil (Kru)</option>
+              <option value="PENGAWAS">Pengawas</option>
             </select>
           </div>
           <div class="field">
@@ -628,8 +627,22 @@
           </div>
         </div>
         <div class="field">
+          <label class="label">Menu Aktif untuk Wilayah Ini</label>
+          <div class="check-grid">
+            <label class="check-box"><input type="checkbox" id="mwFitGudang" value="gudang" checked><span>Gudang / Inventaris</span></label>
+            <label class="check-box"><input type="checkbox" id="mwFitTugas" value="tugas" checked><span>Tugas &amp; Checklist</span></label>
+            <label class="check-box"><input type="checkbox" id="mwFitPersonil" value="personil" checked><span>Data Personil</span></label>
+            <label class="check-box"><input type="checkbox" id="mwFitLaporan" value="laporan" checked><span>Laporan &amp; WA</span></label>
+          </div>
+          <div class="text-muted mt-1" style="font-size:11px;">Menonaktifkan menu hanya menyembunyikan tampilan (data tetap aman). Pengaturan <strong>Shift &amp; Zona</strong> di Panel Pengawas otomatis aktif bila <strong>Tugas &amp; Checklist</strong> dinyalakan.</div>
+        </div>
+        <div class="field">
           <label class="label">Daftar Zona (pisahkan dengan koma)</label>
           <input type="text" id="mwZona" class="input" value="Zona Aula, Zona Toilet, Zona Lobi &amp; Kaca, Zona Koridor &amp; Luar">
+        </div>
+        <div class="field">
+          <label class="label">Daftar Shift (pisahkan dengan koma)</label>
+          <input type="text" id="mwShift" class="input" value="Pagi, Siang, Sore, Full Day">
         </div>
         <div class="field">
           <label class="label">Catatan</label>
@@ -637,7 +650,7 @@
         </div>
         <label class="check-row" id="mwAutoPinWrap">
           <input type="checkbox" id="mwAutoPin" checked>
-          <span>Otomatis buatkan 3 PIN baru (Admin, Pengawas, Kru)</span>
+          <span>Otomatis buatkan 2 PIN baru (Pengawas &amp; Personil)</span>
         </label>
         <div class="modal-foot">
           <button type="submit" id="mwSubmit" class="btn btn-primary btn-lg">Simpan Wilayah</button>
@@ -679,18 +692,19 @@
     </div>
   </div>
 
-  <!-- MODAL: DEVELOPER — TAMBAH / EDIT PIN -->
+  <!-- MODAL: DEVELOPER — TAMBAH / EDIT AKSES PERSONIL -->
   <div id="modalPin" class="modal-backdrop hidden" onclick="backdropClose(event,'modalPin')">
     <div class="modal modal-sm">
       <div class="modal-head">
-        <h3 class="modal-title" id="mpnTitle">Akses PIN Baru</h3>
+        <h3 class="modal-title" id="mpnTitle">Tambah Akses Personil</h3>
         <button type="button" class="modal-close" onclick="closeModal('modalPin')">&times;</button>
       </div>
       <form id="formPin" onsubmit="submitPin(event)">
         <input type="hidden" id="mpnId">
         <div class="field">
-          <label class="label">Nama Pemilik (untuk Sapaan)</label>
+          <label class="label">Nama Personil (untuk Sapaan)</label>
           <input type="text" id="mpnNama" class="input" list="personilPinDatalist" placeholder="Misal: Budi (kosongkan jika PIN bersama)">
+          <div class="text-muted mt-1" style="font-size:11px;">Tampil di sapaan <em>&ldquo;Hai, [Nama]!&rdquo;</em> &amp; audit log.</div>
         </div>
         <div class="field">
           <label class="label">Label Akses</label>
@@ -700,10 +714,9 @@
           <div class="field">
             <label class="label">Peran</label>
             <select id="mpnRole" class="select" onchange="onPinRoleChange()">
-              <option value="KRU">KRU</option>
-              <option value="PENGAWAS">PENGAWAS</option>
-              <option value="ADMIN_WILAYAH">ADMIN_WILAYAH</option>
-              <option value="DEVELOPER">DEVELOPER</option>
+              <option value="KRU">Personil (Kru)</option>
+              <option value="PENGAWAS">Pengawas</option>
+              <option value="DEVELOPER">Developer</option>
             </select>
           </div>
           <div class="field">
@@ -715,16 +728,20 @@
           </div>
         </div>
         <div class="field" id="mpnWilayahWrap">
+          <label class="label">Wilayah Diizinkan (bisa pilih lebih dari 1)</label>
+          <div id="mpnWilayahChecks" class="check-list"></div>
+        </div>
+        <div class="field hidden" id="mpnDevAllNote">
           <label class="label">Wilayah Diizinkan</label>
-          <input type="text" id="mpnWilayah" class="input" style="text-transform:uppercase;" placeholder="JA-01 atau JA-01,JW-08 atau ALL" required>
+          <div class="card-soft text-muted" style="font-size:12px;">Developer otomatis memiliki akses ke <strong>Semua Wilayah (ALL)</strong>.</div>
         </div>
         <div class="field">
           <label class="label" id="mpnPinLabel">Kata Sandi / PIN (min. 4 karakter)</label>
           <input type="text" id="mpnNewPin" class="input" style="text-transform:uppercase;" placeholder="Ketik PIN baru...">
         </div>
         <div class="modal-foot">
-          <button type="submit" id="mpnSubmit" class="btn btn-primary btn-lg">Simpan PIN</button>
-          <button type="button" id="mpnDeleteBtn" class="btn btn-danger btn-block hidden" onclick="deletePinFromModal()">Hapus Akses PIN</button>
+          <button type="submit" id="mpnSubmit" class="btn btn-primary btn-lg">Simpan Akses</button>
+          <button type="button" id="mpnDeleteBtn" class="btn btn-danger btn-block hidden" onclick="deletePinFromModal()">Hapus Akses Personil</button>
         </div>
       </form>
     </div>
